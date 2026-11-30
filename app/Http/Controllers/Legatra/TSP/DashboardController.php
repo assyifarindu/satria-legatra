@@ -316,12 +316,12 @@ class DashboardController extends Controller
             // HITUNG SLA ACHIEVEMENT COMMITTEE
             // 1. TOTAL SLA STANDARD
 
-            $subStage4 = TspRequestSubstage::find(5);
+            $subStage5 = TspRequestSubstage::find(5);
 
             $totalDocumentsSubStage5 = TspRequestDocument::where('substage_id', 5)->whereNull('deleted_at')->count();
 
             // sla_hours
-            $totalSlaStandardSubStage5 = ($subStage4->sla_hours ?? 0) * $totalDocumentsSubStage5;
+            $totalSlaStandardSubStage5 = ($subStage5->sla_hours ?? 0) * $totalDocumentsSubStage5;
 
             // 2. AMBIL DATA HISTORY
             $requestDocumentIdsCommittee = TspRequestDocument::where(function ($query) {
@@ -382,6 +382,70 @@ class DashboardController extends Controller
                 ? round(($totalSlaStandardSubStage5 / $totalActualSlaCommittee) * 100, 2)
                 : 0;
 
+            // HITUNG SLA ACHIEVEMENT BOD
+            // 1. TOTAL SLA STANDARD
+
+            $subStage7 = TspRequestStage::find(7);
+
+            $totalDocumentsSubStage7 = TspRequestDocument::where('stage_id', 7)->whereNull('deleted_at')->count();
+
+            // sla_hours
+            $totalSlaStandardSubStage7 = ($subStage7->sla_hours ?? 0) * $totalDocumentsSubStage7;
+
+            // 2. AMBIL DATA HISTORY
+            $requestDocumentIdsBOD = TspRequestDocument::whereIn('stage_id', [8, 9, 10, 11])
+                ->whereNull('deleted_at')->pluck('id')->toArray();
+            $historiesBOD = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIdsBOD)
+                ->whereNotNull('created_at')
+                ->orderBy('request_document_id')
+                ->orderBy('created_at')
+                ->get()
+                ->groupBy('request_document_id');
+
+            // 3. KONFIGURASI STAGE DAN SUBSTAGE
+            $conditionsBOD = [
+                'stage_8' => fn($h) => (int) $h->stage_id === 8,
+                'stage_9' => fn($h) => (int) $h->stage_id === 9,
+                'stage_10' => fn($h) => (int) $h->stage_id === 10,
+                'stage_11' => fn($h) => (int) $h->stage_id === 11
+            ];
+
+            $totalActualSlaBOD = 0;
+            $slaSummary = [];
+
+            $now = Carbon::now();
+
+
+            // 4. HITUNG ACTUAL SLA
+            foreach ($historiesBOD as $documentHistories) {
+
+                $lastHistory = collect($conditionsBOD)
+                    ->map(
+                        fn($condition) => $documentHistories
+                            ->filter($condition)
+                            ->last()
+                    )
+                    ->filter()
+                    ->sortBy('created_at')
+                    ->last();
+
+                if (!$lastHistory) {
+                    continue;
+                }
+
+                $actualSla = round(
+                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
+                    2
+                );
+
+                $totalActualSlaBOD += $actualSla;
+            }
+
+            // 5. HITUNG ACHIEVEMENT
+            $achSlaBOD = $totalActualSlaBOD > 0
+                ? round(($totalSlaStandardSubStage7 / $totalActualSlaBOD) * 100, 2)
+                : 0;
+
             return response()->json([
                 'success' => true,
                 'message' => 'Successfully retrieved pending review data.',
@@ -395,6 +459,7 @@ class DashboardController extends Controller
                     'ach_sla_user' => $achSlaUser,
 
                     'ach_sla_committee' => $achSlaCommittee,
+                    'ach_sla_bod' => $achSlaBOD,
 
                 ]
             ]);
@@ -537,6 +602,73 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get();
 
+            // HITUNG SLA ACHIEVEMENT NEGOTIATION
+            // 1. TOTAL SLA STANDARD
+
+            $subStage4 = TspRequestStage::find(4);
+
+            $totalDocumentsSubStage4 = TspRequestDocument::where('stage_id', 4)->whereNull('deleted_at')->count();
+
+            // sla_hours
+            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $totalDocumentsSubStage4;
+
+            // 2. AMBIL DATA HISTORY
+            $requestDocumentIdsNegotiation = TspRequestDocument::whereIn('stage_id', [5, 6, 7, 8, 9, 10, 11])
+                ->whereNull('deleted_at')->pluck('id')->toArray();
+            $historiesNegotiation = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIdsNegotiation)
+                ->whereNotNull('created_at')
+                ->orderBy('request_document_id')
+                ->orderBy('created_at')
+                ->get()
+                ->groupBy('request_document_id');
+
+            // 3. KONFIGURASI STAGE DAN SUBSTAGE
+            $conditionsNegotiation = [
+                'stage_5' => fn($h) => (int) $h->stage_id === 5,
+                'stage_6' => fn($h) => (int) $h->stage_id === 6,
+                'stage_7' => fn($h) => (int) $h->stage_id === 7,
+                'stage_8' => fn($h) => (int) $h->stage_id === 8,
+                'stage_9' => fn($h) => (int) $h->stage_id === 9,
+                'stage_10' => fn($h) => (int) $h->stage_id === 10,
+                'stage_11' => fn($h) => (int) $h->stage_id === 11
+            ];
+
+            $totalActualSlaNegotiation = 0;
+            $slaSummary = [];
+
+            $now = Carbon::now();
+
+
+            // 4. HITUNG ACTUAL SLA
+            foreach ($historiesNegotiation as $documentHistories) {
+
+                $lastHistory = collect($conditionsNegotiation)
+                    ->map(
+                        fn($condition) => $documentHistories
+                            ->filter($condition)
+                            ->last()
+                    )
+                    ->filter()
+                    ->sortBy('created_at')
+                    ->last();
+
+                if (!$lastHistory) {
+                    continue;
+                }
+
+                $actualSla = round(
+                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
+                    2
+                );
+
+                $totalActualSlaNegotiation += $actualSla;
+            }
+
+            // 5. HITUNG ACHIEVEMENT
+            $achSlaNegotiation = $totalActualSlaNegotiation > 0
+                ? round(($totalSlaStandardSubStage4 / $totalActualSlaNegotiation) * 100, 2)
+                : 0;
+
 
             $data = [
                 'total' => $total,
@@ -549,6 +681,7 @@ class DashboardController extends Controller
                         ];
                     })
                     ->values(),
+                'ach_sla_negotiation' => $achSlaNegotiation
             ];
 
 

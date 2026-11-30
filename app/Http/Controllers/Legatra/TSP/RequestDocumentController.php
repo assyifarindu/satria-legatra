@@ -1384,7 +1384,7 @@ class RequestDocumentController extends Controller
                 TspRequestDocumentFile::create([
                     'request_document_id' => $requestDocument->id,
                     'name' => $fileName,
-                    'document_type' => 'Draft Contract',
+                    'document_type' => 'Draft Contract User',
                     'file_path' => $draftContractPath,
                     'created_by' => Auth::id(),
                 ]);
@@ -1532,7 +1532,7 @@ class RequestDocumentController extends Controller
             ])->findOrFail($id);
 
             $draftContract = $requestDocument->files
-                ->where('document_type', 'Draft Contract')
+                ->where('document_type', 'Draft Contract User')
                 ->first();
 
             $quotation = $requestDocument->files
@@ -1574,7 +1574,7 @@ class RequestDocumentController extends Controller
         $draftContract = TspRequestDocumentFile::where('request_document_id', $requestDocument->id)
             ->where(
                 'document_type',
-                'Draft Contract'
+                'Draft Contract User'
             )
             ->first();
         $quotation = TspRequestDocumentFile::where('request_document_id', $requestDocument->id)
@@ -1908,7 +1908,7 @@ class RequestDocumentController extends Controller
                 )
                     ->where(
                         'document_type',
-                        'Draft Contract'
+                        'Draft Contract User'
                     )
                     ->first();
 
@@ -1948,7 +1948,7 @@ class RequestDocumentController extends Controller
                         'name' => $fileName,
 
                         'document_type' =>
-                        'Draft Contract',
+                        'Draft Contract User',
 
                         'file_path' =>
                         $filePath,
@@ -2362,6 +2362,7 @@ class RequestDocumentController extends Controller
      * @param int $id
      * @return \Illuminate\Http\JsonResponse
      */
+
     public function history(Request $request, $id)
     {
         try {
@@ -2371,7 +2372,7 @@ class RequestDocumentController extends Controller
             $length = $request->input('length', 10);
             $searchValue = $request->input('search.value');
 
-            /*ORDERING*/
+            /* ORDERING */
 
             $order = $request->input('order.0');
 
@@ -2386,7 +2387,7 @@ class RequestDocumentController extends Controller
                 : 'desc';
 
 
-            /*BASE QUERY*/
+            /* BASE QUERY */
 
             $query = TspRequestDocumentHistory::leftJoin(
                 'satria.users',
@@ -2394,22 +2395,96 @@ class RequestDocumentController extends Controller
                 '=',
                 'satria.users.id'
             )
+                ->leftJoin(
+                    'satria_legatra.tsp_request_stages',
+                    'satria_legatra.tsp_request_document_histories.stage_id',
+                    '=',
+                    'satria_legatra.tsp_request_stages.id'
+                )
+                ->leftJoin(
+                    'satria_legatra.tsp_request_substages',
+                    'satria_legatra.tsp_request_document_histories.substage_id',
+                    '=',
+                    'satria_legatra.tsp_request_substages.id'
+                )
                 ->select(
                     'satria_legatra.tsp_request_document_histories.id',
-
                     'satria_legatra.tsp_request_document_histories.created_at as date',
-
+                    'satria_legatra.tsp_request_stages.sla_hours as std_sla_stage',
+                    'satria_legatra.tsp_request_substages.sla_hours as std_sla_substage',
                     'satria_legatra.tsp_request_document_histories.action',
-
                     'satria.users.name as action_by'
                 )
+
+                // Ambil created_at histori sebelumnya
+
+                ->selectSub(function ($sub) {
+
+                    $sub->from('satria_legatra.tsp_request_document_histories as previous')
+                        ->select('previous.created_at')
+
+                        ->whereColumn(
+                            'previous.request_document_id',
+                            'satria_legatra.tsp_request_document_histories.request_document_id'
+                        )
+
+                        // History harus lebih dahulu berdasarkan created_at dan ID
+                        ->where(function ($q) {
+
+                            $q->whereColumn(
+                                'previous.created_at',
+                                '<',
+                                'satria_legatra.tsp_request_document_histories.created_at'
+                            )
+                                ->orWhere(function ($q) {
+
+                                    $q->whereColumn(
+                                        'previous.created_at',
+                                        '=',
+                                        'satria_legatra.tsp_request_document_histories.created_at'
+                                    )
+                                        ->whereColumn(
+                                            'previous.id',
+                                            '<',
+                                            'satria_legatra.tsp_request_document_histories.id'
+                                        );
+                                });
+                        })
+
+                        // Khusus Committee Review:
+                        // previous.assigned_to harus sama dengan current.action_by
+                        ->whereRaw("
+                            (
+                                NOT (
+                                    (
+                                        satria_legatra.tsp_request_document_histories.stage_id = 3
+                                        AND satria_legatra.tsp_request_document_histories.substage_id = 2
+                                    )
+                                    OR
+                                    (
+                                        satria_legatra.tsp_request_document_histories.stage_id = 6
+                                        AND satria_legatra.tsp_request_document_histories.substage_id = 5
+                                    )
+                                )
+                                OR previous.assigned_to =
+                                    satria_legatra.tsp_request_document_histories.action_by
+                            )
+                        ")
+
+                        ->orderByDesc('previous.created_at')
+                        ->orderByDesc('previous.id')
+                        ->limit(1);
+                }, 'previous_created_at')
+
+
                 ->where(
                     'satria_legatra.tsp_request_document_histories.request_document_id',
                     $id
                 );
 
 
-            /*TOTAL DATA*/
+
+            /* TOTAL DATA */
 
             $recordsTotal = TspRequestDocumentHistory::where(
                 'request_document_id',
@@ -2417,7 +2492,7 @@ class RequestDocumentController extends Controller
             )->count();
 
 
-            /*SEARCH*/
+            /* SEARCH */
 
             if (!empty($searchValue)) {
 
@@ -2438,12 +2513,12 @@ class RequestDocumentController extends Controller
             }
 
 
-            /*FILTERED TOTAL*/
+            /* FILTERED TOTAL */
 
             $recordsFiltered = $query->count();
 
 
-            /*PAGINATION*/
+            /* PAGINATION */
 
             $data = $query
                 ->orderBy($columnName, $dir)
@@ -2452,7 +2527,25 @@ class RequestDocumentController extends Controller
                 ->get();
 
 
-            /*RESPONSE*/
+            /* CALCULATE ACTUAL SLA */
+
+            $data->transform(function ($history) {
+
+                $history->actual_sla = $history->previous_created_at
+                    ? round(
+                        \Carbon\Carbon::parse($history->previous_created_at)
+                            ->diffInSeconds(
+                                \Carbon\Carbon::parse($history->date)
+                            ) / 3600,
+                        2
+                    )
+                    : null;
+
+                return $history;
+            });
+
+
+            /* RESPONSE */
 
             return response()->json([
 
@@ -2478,6 +2571,7 @@ class RequestDocumentController extends Controller
             ], 500);
         }
     }
+
 
     /** Show the decline confirmation modal for the specified request document.
      * @param int $id
@@ -2645,15 +2739,6 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
-            // $committee = User::query()
-            //     ->where('title', 'LIKE', '%Head%')
-            //     ->select(
-            //         'id',
-            //         'name',
-            //         'title'
-            //     )
-            //     ->orderBy('name', 'asc')
-            //     ->get();
 
             $deptHead = Department::query()
                 ->where('company_id', 16731)
@@ -2683,57 +2768,6 @@ class RequestDocumentController extends Controller
                 )
                 ->orderBy('name', 'asc')
                 ->get();
-
-            // $departments = Department::query()
-            //     ->leftJoin(
-            //         'satria.users as depthead',
-            //         function ($join) {
-            //             $join->whereRaw(
-            //                 'mst_dept.depthead_name COLLATE utf8mb4_unicode_ci LIKE CONCAT(depthead.name, "%")'
-            //             );
-            //         }
-            //     )
-            //     ->leftJoin(
-            //         'satria.users as divhead',
-            //         function ($join) {
-            //             $join->whereRaw(
-            //                 'mst_dept.divhead_name COLLATE utf8mb4_unicode_ci LIKE CONCAT(divhead.name, "%")'
-            //             );
-            //         }
-            //     )
-            //     ->where('mst_dept.company_id', 16731)
-            //     ->select(
-            //         'depthead.id as depthead_id',
-            //         'mst_dept.depthead_name as depthead_name',
-            //         'depthead.title as depthead_title',
-            //         'divhead.id as divhead_id',
-            //         'mst_dept.divhead_name as divhead_name',
-            //         'divhead.title as divhead_title'
-            //     )
-            //     ->distinct()
-            //     ->get();
-
-            // $committee = $departments
-            //     ->flatMap(function ($item) {
-            //         return [
-            //             [
-            //                 'id' => $item->depthead_id,
-            //                 'name' => $item->depthead_name,
-            //                 'title' => $item->depthead_title,
-            //             ],
-            //             [
-            //                 'id' => $item->divhead_id,
-            //                 'name' => $item->divhead_name,
-            //                 'title' => $item->divhead_title,
-            //             ],
-            //         ];
-            //     })
-            //     ->filter(function ($item) {
-            //         return !empty($item['id']);
-            //     })
-            //     ->unique('id')
-            //     ->sortBy('name')
-            //     ->values();
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -2829,6 +2863,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -2877,7 +2912,7 @@ class RequestDocumentController extends Controller
             TspRequestDocumentFile::updateOrCreate(
                 [
                     'request_document_id' => $requestDocument->id,
-                    'document_type' => 'Draft Contract',
+                    'document_type' => 'Draft Contract Legal',
                 ],
                 [
                     'name' => $fileName,
@@ -2892,8 +2927,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Submit Legal Drafting',
                 'action_by' => Auth::id(),
@@ -2972,6 +3007,7 @@ class RequestDocumentController extends Controller
 
             $db->beginTransaction();
 
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $requestDocument = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
@@ -2985,8 +3021,8 @@ class RequestDocumentController extends Controller
 
             $history = TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Request to Revision LD by User',
                 'action_by' => Auth::id(),
@@ -3071,18 +3107,8 @@ class RequestDocumentController extends Controller
             ])->findOrFail($id);
 
             $draftContract = $requestDocument->files
-                ->where('document_type', 'Draft Contract')
+                ->where('document_type', 'Draft Contract Legal')
                 ->first();
-
-            // $committee = User::query()
-            //     ->where('title', 'LIKE', '%Head%')
-            //     ->select(
-            //         'id',
-            //         'name',
-            //         'title'
-            //     )
-            //     ->orderBy('name', 'asc')
-            //     ->get();
 
             $deptHead = Department::query()
                 ->where('company_id', 16731)
@@ -3167,6 +3193,7 @@ class RequestDocumentController extends Controller
 
             $db->beginTransaction();
 
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $requestDocument = TspRequestDocument::findOrFail($id);
             $afterCommitteReview = TspRequestDocumentHistory::where('request_document_id', $requestDocument->id)
                 ->where('action', 'Request to Revision LD by User After Committee Review')
@@ -3239,7 +3266,7 @@ class RequestDocumentController extends Controller
             TspRequestDocumentFile::updateOrCreate(
                 [
                     'request_document_id' => $requestDocument->id,
-                    'document_type' => 'Draft Contract',
+                    'document_type' => 'Draft Contract Legal',
                 ],
                 [
                     'name' => $fileName,
@@ -3261,8 +3288,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => $afterCommitteReview ? 'Revisi Legal Drafting After Review Committe' : 'Revisi Legal Drafting',
                 'action_by' => Auth::id(),
@@ -3337,8 +3364,8 @@ class RequestDocumentController extends Controller
 
             $db->beginTransaction();
 
-            $requestDocument =
-                TspRequestDocument::findOrFail($id);
+            $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -3359,8 +3386,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Verified by user',
                 'action_by' => Auth::id(),
@@ -3451,6 +3478,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -3463,8 +3491,8 @@ class RequestDocumentController extends Controller
 
             $history = TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Request to Revision LD by Committee',
                 'action_by' => Auth::id(),
@@ -3558,19 +3586,24 @@ class RequestDocumentController extends Controller
             ])->findOrFail($id);
 
             $draftContract = $requestDocument->files
-                ->where('document_type', 'Draft Contract')
+                ->where('document_type', 'Draft Contract User')
                 ->first();
 
             $quotation = $requestDocument->files
                 ->where('document_type', 'Quotation')
                 ->first();
 
+            $other = $requestDocument->files
+                ->where('document_type', 'Other')
+                ->all();
+
             return view(
                 'tsp.request-document.revision',
                 compact(
                     'requestDocument',
                     'draftContract',
-                    'quotation'
+                    'quotation',
+                    'other'
                 )
             );
         } catch (\Throwable $e) {
@@ -3589,11 +3622,12 @@ class RequestDocumentController extends Controller
     public function storeRevision(Request $request, $id)
     {
         $action = $request->input('action_type');
+        $requestDocumentExisting = TspRequestDocument::findOrFail($id);
         $requestDocument = TspRequestDocument::findOrFail($id);
         $draftContract = TspRequestDocumentFile::where('request_document_id', $requestDocument->id)
             ->where(
                 'document_type',
-                'Draft Contract'
+                'Draft Contract User'
             )
             ->first();
         $quotation = TspRequestDocumentFile::where('request_document_id', $requestDocument->id)
@@ -3910,7 +3944,7 @@ class RequestDocumentController extends Controller
                 )
                     ->where(
                         'document_type',
-                        'Draft Contract'
+                        'Draft Contract User'
                     )
                     ->first();
 
@@ -3948,7 +3982,7 @@ class RequestDocumentController extends Controller
                         'name' => $fileName,
 
                         'document_type' =>
-                        'Draft Contract',
+                        'Draft Contract User',
 
                         'file_path' =>
                         $filePath,
@@ -4047,11 +4081,9 @@ class RequestDocumentController extends Controller
             /*UPDATE HISTORY*/
 
             TspRequestDocumentHistory::create([
-                'request_document_id' =>
-                $requestDocument->id,
-
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id,
+                'request_document_id' => $requestDocument->id,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Request to Revision LD by User After Committee Review',
                 'action_by' => Auth::id(),
@@ -4121,6 +4153,7 @@ class RequestDocumentController extends Controller
 
             /*GET REQUEST DOCUMENT*/
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*CARI COMMITTEE YANG SEDANG LOGIN */
             $currentCommittee = TspRequestDocumentCommittees::where(
@@ -4180,9 +4213,9 @@ class RequestDocumentController extends Controller
 
                     'request_document_id' => $requestDocument->id,
 
-                    'stage_id' => $requestDocument->stage_id,
+                    'stage_id' => $requestDocumentExisting->stage_id,
 
-                    'substage_id' => $requestDocument->substage_id,
+                    'substage_id' => $requestDocumentExisting->substage_id,
 
                     'status_id' => $requestDocument->status_id,
 
@@ -4260,9 +4293,9 @@ class RequestDocumentController extends Controller
 
                     'request_document_id' => $requestDocument->id,
 
-                    'stage_id' => $requestDocument->stage_id,
+                    'stage_id' => $requestDocumentExisting->stage_id,
 
-                    'substage_id' => null,
+                    'substage_id' => $requestDocumentExisting->substage_id ?? null,
 
                     'status_id' => $requestDocument->status_id,
 
@@ -4387,6 +4420,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $documentNumber = null;
             $documentNumber = $requestDocument->document_number;
 
@@ -4447,8 +4481,8 @@ class RequestDocumentController extends Controller
 
             TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Upload Final Document',
                 'action_by' => Auth::id(),
@@ -4596,6 +4630,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $flr = TspFormLegalReview::where('request_document_id', $requestDocument->id)->first();
 
             /*INSERT FORM LEGAL REVIEW*/
@@ -4642,8 +4677,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Create Form Legal Review',
                 'action_by' => Auth::id(),
@@ -4722,6 +4757,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -4735,8 +4771,8 @@ class RequestDocumentController extends Controller
 
             $history = TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Request to Revision FLR by User',
                 'action_by' => Auth::id(),
@@ -4869,6 +4905,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $flr = TspFormLegalReview::where('request_document_id', $requestDocument->id)->first();
 
             /*INSERT FORM LEGAL REVIEW*/
@@ -4908,8 +4945,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Revision Form Legal Review',
                 'action_by' => Auth::id(),
@@ -4991,8 +5028,8 @@ class RequestDocumentController extends Controller
 
             $db->beginTransaction();
 
-            $requestDocument =
-                TspRequestDocument::findOrFail($id);
+            $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5013,8 +5050,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Verified Form Legal Review by user',
                 'action_by' => Auth::id(),
@@ -5096,6 +5133,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5109,8 +5147,8 @@ class RequestDocumentController extends Controller
 
             $history = TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Request to Revision FLR by Committee',
                 'action_by' => Auth::id(),
@@ -5217,6 +5255,7 @@ class RequestDocumentController extends Controller
 
             /*GET REQUEST DOCUMENT*/
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*CARI COMMITTEE YANG SEDANG LOGIN */
             $currentCommittee = TspRequestDocumentCommittees::where(
@@ -5276,9 +5315,9 @@ class RequestDocumentController extends Controller
 
                     'request_document_id' => $requestDocument->id,
 
-                    'stage_id' => $requestDocument->stage_id,
+                    'stage_id' => $requestDocumentExisting->stage_id,
 
-                    'substage_id' => $requestDocument->substage_id,
+                    'substage_id' => $requestDocumentExisting->substage_id,
 
                     'status_id' => $requestDocument->status_id,
 
@@ -5356,9 +5395,9 @@ class RequestDocumentController extends Controller
 
                     'request_document_id' => $requestDocument->id,
 
-                    'stage_id' => $requestDocument->stage_id,
+                    'stage_id' => $requestDocumentExisting->stage_id,
 
-                    'substage_id' => null,
+                    'substage_id' => $requestDocumentExisting->substage_id ?? null,
 
                     'status_id' => $requestDocument->status_id,
 
@@ -5465,6 +5504,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5481,8 +5521,8 @@ class RequestDocumentController extends Controller
 
             TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Upload BOD Signed Document',
                 'action_by' => Auth::id(),
@@ -5593,6 +5633,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5607,8 +5648,8 @@ class RequestDocumentController extends Controller
 
             TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Upload Customer Signed Document',
                 'action_by' => Auth::id(),
@@ -5707,6 +5748,7 @@ class RequestDocumentController extends Controller
 
             /*GET REQUEST DOCUMENT*/
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5721,8 +5763,8 @@ class RequestDocumentController extends Controller
             TspRequestDocumentHistory::create([
 
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Confirm Document for Filing',
                 'action_by' => Auth::id(),
@@ -5816,6 +5858,7 @@ class RequestDocumentController extends Controller
             $db->beginTransaction();
 
             $requestDocument = TspRequestDocument::findOrFail($id);
+            $requestDocumentExisting = TspRequestDocument::findOrFail($id);
 
             /*UPDATE REQUEST DOCUMENT*/
 
@@ -5829,8 +5872,8 @@ class RequestDocumentController extends Controller
 
             TspRequestDocumentHistory::create([
                 'request_document_id' => $requestDocument->id,
-                'stage_id' => $requestDocument->stage_id,
-                'substage_id' => $requestDocument->substage_id ?? null,
+                'stage_id' => $requestDocumentExisting->stage_id,
+                'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => 'Document Filing',
                 'action_by' => Auth::id(),
@@ -5925,7 +5968,7 @@ class RequestDocumentController extends Controller
             'user.id'
         )
             ->leftJoin('satria.ms_emp_list as emp', 'user.personal_number', '=', 'emp.personal_number')
-            ->leftJoin('departments as dept', 'user.dept', '=', 'dept.id')
+            ->leftJoin('departments as dept', 'user.dept', '=', 'dept.dept_id')
             ->select(
                 'tsp_request_document_committees.id',
                 'tsp_request_document_committees.committee_id',

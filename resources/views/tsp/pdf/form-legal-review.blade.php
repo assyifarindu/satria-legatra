@@ -309,7 +309,7 @@
             height: 50px;
             padding: 0;
             margin: 0;
-            font-size: 1px;
+            font-size: 10px;
             line-height: 1px;
         }
 

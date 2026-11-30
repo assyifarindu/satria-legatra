@@ -91,7 +91,7 @@
         <div class="row g-2">
 
             <!-- SLA User -->
-            <div class="col-6">
+            <div class="col-4">
 
                 <div class="sla-card">
 
@@ -115,7 +115,7 @@
 
 
             <!-- SLA Committee -->
-            <div class="col-6">
+            <div class="col-4">
 
                 <div class="sla-card">
 
@@ -127,6 +127,29 @@
 
                         <div class="sla-circle committee-sla" id="sla-committee-circle">
                             <span id="ach-sla-committee">
+                                0%
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- SLA BOD -->
+            <div class="col-4">
+
+                <div class="sla-card">
+
+                    <div class="sla-label">
+                        Achievement SLA BOD
+                    </div>
+
+                    <div class="sla-progress-wrapper">
+
+                        <div class="sla-circle bod-sla" id="sla-bod-circle">
+                            <span id="ach-sla-bod">
                                 0%
                             </span>
                         </div>

@@ -391,6 +391,33 @@
                             },
 
                             {
+                                data: 'std_sla_stage',
+                                render: function(data, type, row) {
+                                    const substage = row.std_sla_substage;
+                                    const stage = row.std_sla_stage;
+
+                                    if (substage !== null && substage !== undefined &&
+                                        String(substage).trim() !== '') {
+                                        return substage;
+                                    }
+
+                                    return (stage !== null && stage !== undefined &&
+                                        String(stage).trim() !== '') ? stage : '-';
+                                },
+                                name: 'Std SLA (hours)',
+                            },
+
+                            {
+                                data: 'actual_sla',
+                                name: 'Actual SLA (hours)',
+                                render: function(data, type, row) {
+                                    return row.actual_sla !== null ?
+                                        String(row.actual_sla).trim() !== '' ? row
+                                        .actual_sla : '-' : '-';
+                                }
+                            },
+
+                            {
                                 data: 'action_by',
 
                                 name: 'action_by',

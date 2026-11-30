@@ -40,6 +40,25 @@
                     return Number(customer.waiting_customer_count);
                 });
 
+                /*SLA*/
+
+                const negotiationSla = Math.min(
+                    100,
+                    Number(data.ach_sla_negotiation ?? 0) || 0
+                );
+
+                $('#ach-sla-negotiation')
+                    .text(`${negotiationSla}%`);
+
+
+                /*Update Circle*/
+
+                updateSlaCircle(
+                    '#sla-negotiation-circle',
+                    negotiationSla,
+                    '#2196f3'
+                );
+
 
                 /*Colors*/
 
@@ -191,6 +210,32 @@
             }
 
         });
+
+    }
+
+    function updateSlaCircle(
+        selector,
+        percentage,
+        color
+    ) {
+
+        percentage = Math.max(
+            0,
+            Math.min(100, percentage)
+        );
+
+        const degree =
+            percentage * 3.6;
+
+        $(selector).css(
+            'background',
+            `conic-gradient(
+                ${color} 0deg,
+                ${color} ${degree}deg,
+                #e8edf3 ${degree}deg,
+                #e8edf3 360deg
+            )`
+        );
 
     }
 </script>

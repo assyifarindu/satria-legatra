@@ -601,26 +601,37 @@
                                         </div>
 
 
-                                        <div>
-                                            <label for="other" class="form-label">
-                                                Other
-                                            </label>
+                                        <div class="uploadWrapper">
 
-                                            <input type="file"
-                                                class="form-control @error('other') is-invalid @enderror" name="other[]"
-                                                id="other" accept=".pdf" multiple>
-
-                                            @error('other')
-                                                <div class="text-danger mt-1">
-                                                    {{ $message }}
+                                            <!-- Upload pertama -->
+                                            <div class="row upload-row">
+                                                <div class="col-lg-11">
+                                                    <label for="other" class="form-label">
+                                                        Other
+                                                    </label>
+                                                    <input type="file"
+                                                        class="form-control @error('other') is-invalid @enderror"
+                                                        name="other[]" id="other" accept=".pdf">
                                                 </div>
-                                            @enderror
-
-                                            @error('other.*')
-                                                <div class="text-danger mt-1">
-                                                    {{ $message }}
+                                                <div class="col-lg-1">
+                                                    <label for="simpleinput" class="form-label">Action <span
+                                                            class="text-danger"></span></label>
+                                                    <button class="btn btn-primary form-control" id="add_upload"><i
+                                                            class="fas fa-plus"></i></button>
                                                 </div>
-                                            @enderror
+
+                                                @error('other')
+                                                    <div class="text-danger mt-1">
+                                                        {{ $message }}
+                                                    </div>
+                                                @enderror
+
+                                                @error('other.*')
+                                                    <div class="text-danger mt-1">
+                                                        {{ $message }}
+                                                    </div>
+                                                @enderror
+                                            </div>
                                         </div>
 
                                     </div>
@@ -1137,6 +1148,34 @@
 
                 return true;
 
+            });
+
+            // Other Document
+            let upload_wrapper = $('.uploadWrapper');
+            $(document).on("click", "#add_upload", function(e) {
+                e.preventDefault();
+
+                $('.uploadWrapper').append(`
+                    <div class="row upload-row mt-1">
+                        <div class="col-lg-11">
+                            <input type="file"
+                                class="form-control"
+                                name="other[]"
+                                accept=".doc,.docx,.pdf,.xlsx">
+                        </div>
+
+                        <div class="col-lg-1">
+                            <button type="button"
+                                class="btn btn-danger form-control remove_upload">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `);
+            });
+
+            $(document).on("click", ".remove_upload", function() {
+                $(this).closest(".upload-row").remove();
             });
 
         })

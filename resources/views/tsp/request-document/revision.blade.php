@@ -594,6 +594,9 @@
                                                         target="_blank" rel="noopener">
                                                         {{ $draftContract->name ?? basename($draftContract->file_path) }}
                                                     </a>
+                                                    <small class="text-muted d-block mt-1">
+                                                        Kosongkan upload jika tidak ingin mengganti file.
+                                                    </small>
                                                 </div>
                                             @endif
 
@@ -624,6 +627,9 @@
                                                         target="_blank" rel="noopener">
                                                         {{ $quotation->name ?? basename($quotation->file_path) }}
                                                     </a>
+                                                    <small class="text-muted d-block mt-1">
+                                                        Kosongkan upload jika tidak ingin mengganti file.
+                                                    </small>
                                                 </div>
                                             @endif
                                             @error('quotation')
@@ -631,6 +637,49 @@
                                                     {{ $message }}
                                                 </div>
                                             @enderror
+                                        </div>
+
+                                        <div class="uploadWrapper">
+                                            <div class="row upload-row">
+                                                <div class="col-lg-11">
+                                                    <label for="other" class="form-label">
+                                                        Other
+                                                    </label>
+                                                    <input type="file"
+                                                        class="form-control @error('other') is-invalid @enderror"
+                                                        name="other[]" id="other" accept=".pdf">
+                                                </div>
+                                                <div class="col-lg-1">
+                                                    <label for="simpleinput" class="form-label">Action <span
+                                                            class="text-danger"></span></label>
+                                                    <button class="btn btn-primary form-control" id="add_upload"><i
+                                                            class="fas fa-plus"></i></button>
+                                                </div>
+                                                @if ($other && count($other) > 0)
+                                                    <div class="mt-2">
+                                                        <small class="text-muted d-block">Existing Document:</small>
+                                                        @foreach ($other as $file)
+                                                            <a href="{{ url('/tsp/download-request-document-file') }}/{{ $file->id }}"
+                                                                target="_blank" rel="noopener">
+                                                                {{ $file->name ?? basename($file->file_path) }}
+                                                            </a><br>
+                                                        @endforeach
+                                                        <small class="text-muted d-block mt-1">
+                                                            Kosongkan upload jika tidak ingin mengganti file.
+                                                        </small>
+                                                    </div>
+                                                @endif
+                                                @error('other')
+                                                    <div class="invalid-feedback">
+                                                        {{ $message }}
+                                                    </div>
+                                                @enderror
+                                                @error('other.*')
+                                                    <div class="text-danger mt-1">
+                                                        {{ $message }}
+                                                    </div>
+                                                @enderror
+                                            </div>
                                         </div>
                                     </div>
 
@@ -1028,6 +1077,34 @@
                         'btn-primary');
                     $(this).addClass('active').removeClass('btn-secondary').addClass('btn-primary');
                 }
+            });
+
+            // Other Document
+            let upload_wrapper = $('.uploadWrapper');
+            $(document).on("click", "#add_upload", function(e) {
+                e.preventDefault();
+
+                $('.uploadWrapper').append(`
+                    <div class="row upload-row mt-1">
+                        <div class="col-lg-11">
+                            <input type="file"
+                                class="form-control"
+                                name="other[]"
+                                accept=".doc,.docx,.pdf,.xlsx">
+                        </div>
+
+                        <div class="col-lg-1">
+                            <button type="button"
+                                class="btn btn-danger form-control remove_upload">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `);
+            });
+
+            $(document).on("click", ".remove_upload", function() {
+                $(this).closest(".upload-row").remove();
             });
         })
     </script>

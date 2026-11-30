@@ -44,11 +44,20 @@
 
                 /*SLA*/
 
-                const userSla =
-                    Number(data.ach_sla_user ?? 0);
+                const userSla = Math.min(
+                    100,
+                    Number(data.ach_sla_user ?? 0) || 0
+                );
 
-                const committeeSla =
-                    Number(data.ach_sla_committee ?? 0);
+                const committeeSla = Math.min(
+                    100,
+                    Number(data.ach_sla_committee ?? 0) || 0
+                );
+
+                const bodSla = Math.min(
+                    100,
+                    Number(data.ach_sla_bod ?? 0) || 0
+                );
 
 
                 $('#ach-sla-user')
@@ -56,6 +65,9 @@
 
                 $('#ach-sla-committee')
                     .text(`${committeeSla}%`);
+
+                $('#ach-sla-bod')
+                    .text(`${bodSla}%`);
 
 
                 /*Update Circle*/
@@ -70,6 +82,12 @@
                     '#sla-committee-circle',
                     committeeSla,
                     '#8b5cf6'
+                );
+
+                updateSlaCircle(
+                    '#sla-bod-circle',
+                    bodSla,
+                    '#f97316'
                 );
 
             },
