@@ -85,8 +85,11 @@ class DownloadFileController extends Controller
                 'created_at' => now()
             ]);
 
+            // Hapus timestamp sebelum ekstensi file
+            $fileName = preg_replace('/-\d+(?=\.[^.]+$)/', '', $file->name);
+
             // 4. Kirim file hasil modifikasi ke user untuk diunduh, lalu hapus file temp setelahnya
-            return response()->download($outputPath, $file->file_name, [
+            return response()->download($outputPath, $fileName, [
                 'Content-Type' => 'application/pdf',
             ])->deleteFileAfterSend(true);
         } catch (\Exception $e) {
@@ -151,8 +154,11 @@ class DownloadFileController extends Controller
                 'created_at' => now()
             ]);
 
+            // Hapus timestamp sebelum ekstensi file
+            $fileName = preg_replace('/-\d+(?=\.[^.]+$)/', '', $file->name);
+
             // 4. Kirim file hasil modifikasi ke user untuk diunduh, lalu hapus file temp setelahnya
-            return response()->download($outputPath, $file->file_name, [
+            return response()->download($outputPath, $fileName, [
                 'Content-Type' => 'application/pdf',
             ])->deleteFileAfterSend(true);
         } catch (\Exception $e) {

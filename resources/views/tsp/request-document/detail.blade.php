@@ -442,6 +442,12 @@
 
                     data.files.forEach(function(file) {
 
+                        // Hapus timestamp sebelum ekstensi file
+                        const fileName = (file.name ?? '-').replace(
+                            /-\d+(?=\.[^.]+$)/,
+                            ''
+                        );
+
                         filesHtml += `
                             <div class="border p-3 mb-3 rounded">
 
@@ -465,7 +471,7 @@
 
                                             <i class="mdi mdi-file-document"></i>
 
-                                            ${file.name ?? '-'}
+                                            ${fileName ?? '-'}
 
                                         </a>
 

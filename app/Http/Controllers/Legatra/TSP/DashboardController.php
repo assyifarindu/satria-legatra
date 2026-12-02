@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Constants\TspAction;
 
 class DashboardController extends Controller
 {
@@ -241,23 +242,20 @@ class DashboardController extends Controller
 
             $subStage4 = TspRequestSubstage::find(4);
 
-            $totalDocumentsSubStage4 = TspRequestDocument::where('substage_id', 4)->whereNull('deleted_at')->count();
+            //DOKUMEN YANG SUDAH MELEWATI USER REVIEW
+            $DocumentsSubStage4 = TspRequestDocument::where(function ($query) {
+                $query->where('stage_id', '>=', 6)
+                    ->orWhere('substage_id', '>', 4);
+            })
+                ->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $totalDocumentsSubStage4;
+            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $DocumentsSubStage4->count();
 
 
-            // 2. AMBIL DATA HISTORY
+            // 2. AMBIL DATA HISTORY YANG SUDAH MELEWATI USER REVIEW
 
-            $requestDocumentIds = TspRequestDocument::where(function ($query) {
-                $query->whereIn('stage_id', [7, 8, 9, 10, 11])
-                    ->orWhereIn('substage_id', [5, 6]);
-            })
-                ->whereNull('deleted_at')->pluck('id')->toArray();
-
-            // dd($requestDocumentIds);
-
-            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIds)
+            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage4->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
@@ -265,44 +263,45 @@ class DashboardController extends Controller
                 ->groupBy('request_document_id');
 
 
-            // 3. KONFIGURASI STAGE DAN SUBSTAGE
-            $conditions = [
-                'stage_7' => fn($h) => (int) $h->stage_id === 7,
-                'stage_8' => fn($h) => (int) $h->stage_id === 8,
-                'stage_9' => fn($h) => (int) $h->stage_id === 9,
-                'stage_10' => fn($h) => (int) $h->stage_id === 10,
-                'stage_11' => fn($h) => (int) $h->stage_id === 11,
-                'substage_5' => fn($h) => (int) $h->substage_id === 5,
-                'substage_6' => fn($h) => (int) $h->substage_id === 6,
-            ];
+
 
             $totalActualSlaUser = 0;
-            $slaSummary = [];
 
-            $now = Carbon::now();
-
-
-            // 4. HITUNG ACTUAL SLA
             foreach ($histories as $documentHistories) {
 
-                $lastHistory = collect($conditions)
-                    ->map(
-                        fn($condition) => $documentHistories
-                            ->filter($condition)
-                            ->last()
-                    )
-                    ->filter()
-                    ->sortBy('created_at')
+                // Ambil history Create Form Legal Review terakhir
+                $createFlr = $documentHistories
+                    ->where('action', TspAction::CREATE_FLR)
                     ->last();
 
-                if (!$lastHistory) {
+                if (!$createFlr) {
                     continue;
                 }
 
-                $actualSla = round(
-                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
-                    2
-                );
+                // Ambil Verified FLR setelah Create FLR
+                $verifiedFlr = $documentHistories
+                    ->filter(function ($history) use ($createFlr) {
+
+                        return $history->action === TspAction::FLR_VERIFIED_USER
+                            && (
+                                $history->created_at > $createFlr->created_at
+                                || (
+                                    $history->created_at == $createFlr->created_at
+                                    && $history->id > $createFlr->id
+                                )
+                            );
+                    })
+                    ->first();
+
+                if (!$verifiedFlr) {
+                    continue;
+                }
+
+                // Actual SLA = FLR Verified User - Create FLR
+                $actualSla = Carbon::parse($createFlr->created_at)
+                    ->diffInSeconds(
+                        Carbon::parse($verifiedFlr->created_at)
+                    ) / 3600;
 
                 $totalActualSlaUser += $actualSla;
             }
@@ -318,61 +317,60 @@ class DashboardController extends Controller
 
             $subStage5 = TspRequestSubstage::find(5);
 
-            $totalDocumentsSubStage5 = TspRequestDocument::where('substage_id', 5)->whereNull('deleted_at')->count();
+            $DocumentsSubStage5 = TspRequestDocument::where(function ($query) {
+                $query->where('stage_id', '>', 6)
+                    ->orWhere('substage_id', 6);
+            })
+                ->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardSubStage5 = ($subStage5->sla_hours ?? 0) * $totalDocumentsSubStage5;
+            $totalSlaStandardSubStage5 = ($subStage5->sla_hours ?? 0) * $DocumentsSubStage5->count();
 
             // 2. AMBIL DATA HISTORY
-            $requestDocumentIdsCommittee = TspRequestDocument::where(function ($query) {
-                $query->whereIn('stage_id', [7, 8, 9, 10, 11])
-                    ->orWhereIn('substage_id', [6]);
-            })
-                ->whereNull('deleted_at')->pluck('id')->toArray();
-            $historiesComittee = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIdsCommittee)
+            $historiesComittee = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage5->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
                 ->get()
                 ->groupBy('request_document_id');
 
-            // 3. KONFIGURASI STAGE DAN SUBSTAGE
-            $conditionsComittee = [
-                'stage_7' => fn($h) => (int) $h->stage_id === 7,
-                'stage_8' => fn($h) => (int) $h->stage_id === 8,
-                'stage_9' => fn($h) => (int) $h->stage_id === 9,
-                'stage_10' => fn($h) => (int) $h->stage_id === 10,
-                'stage_11' => fn($h) => (int) $h->stage_id === 11,
-                'substage_6' => fn($h) => (int) $h->substage_id === 6,
-            ];
-
             $totalActualSlaCommittee = 0;
-            $slaSummary = [];
 
-            $now = Carbon::now();
-
-
-            // 4. HITUNG ACTUAL SLA
             foreach ($historiesComittee as $documentHistories) {
 
-                $lastHistory = collect($conditionsComittee)
-                    ->map(
-                        fn($condition) => $documentHistories
-                            ->filter($condition)
-                            ->last()
-                    )
-                    ->filter()
-                    ->sortBy('created_at')
+                // Ambil history Verified FLR User terakhir
+                $flrVerifiedUser = $documentHistories
+                    ->where('action', TspAction::FLR_VERIFIED_USER)
                     ->last();
 
-                if (!$lastHistory) {
+                if (!$flrVerifiedUser) {
                     continue;
                 }
 
-                $actualSla = round(
-                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
-                    2
-                );
+                // Ambil Verified FLR Committee yang terakhir setelah Verified FLR User
+                $flrVerifiedCommittee = $documentHistories
+                    ->filter(function ($history) use ($flrVerifiedUser) {
+
+                        return $history->action === TspAction::FLR_VERIFIED_COMMITTEE
+                            && (
+                                $history->created_at > $flrVerifiedUser->created_at
+                                || (
+                                    $history->created_at == $flrVerifiedUser->created_at
+                                    && $history->id > $flrVerifiedUser->id
+                                )
+                            );
+                    })
+                    ->last();
+
+                if (!$flrVerifiedCommittee) {
+                    continue;
+                }
+
+                // Actual SLA = FLR Verified Committee - FLR Verified User
+                $actualSla = Carbon::parse($flrVerifiedUser->created_at)
+                    ->diffInSeconds(
+                        Carbon::parse($flrVerifiedCommittee->created_at)
+                    ) / 3600;
 
                 $totalActualSlaCommittee += $actualSla;
             }
@@ -387,56 +385,56 @@ class DashboardController extends Controller
 
             $subStage7 = TspRequestStage::find(7);
 
-            $totalDocumentsSubStage7 = TspRequestDocument::where('stage_id', 7)->whereNull('deleted_at')->count();
+            $DocumentsSubStage7 = TspRequestDocument::where('stage_id', '>', 7)->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardSubStage7 = ($subStage7->sla_hours ?? 0) * $totalDocumentsSubStage7;
+            $totalSlaStandardSubStage7 = ($subStage7->sla_hours ?? 0) * $DocumentsSubStage7->count();
 
             // 2. AMBIL DATA HISTORY
-            $requestDocumentIdsBOD = TspRequestDocument::whereIn('stage_id', [8, 9, 10, 11])
-                ->whereNull('deleted_at')->pluck('id')->toArray();
-            $historiesBOD = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIdsBOD)
+            $historiesBOD = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage7->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
                 ->get()
                 ->groupBy('request_document_id');
 
-            // 3. KONFIGURASI STAGE DAN SUBSTAGE
-            $conditionsBOD = [
-                'stage_8' => fn($h) => (int) $h->stage_id === 8,
-                'stage_9' => fn($h) => (int) $h->stage_id === 9,
-                'stage_10' => fn($h) => (int) $h->stage_id === 10,
-                'stage_11' => fn($h) => (int) $h->stage_id === 11
-            ];
-
             $totalActualSlaBOD = 0;
-            $slaSummary = [];
 
-            $now = Carbon::now();
-
-
-            // 4. HITUNG ACTUAL SLA
             foreach ($historiesBOD as $documentHistories) {
 
-                $lastHistory = collect($conditionsBOD)
-                    ->map(
-                        fn($condition) => $documentHistories
-                            ->filter($condition)
-                            ->last()
-                    )
-                    ->filter()
-                    ->sortBy('created_at')
+                // Ambil history Verified FLR committee terakhir
+                $VerifiedCommittee = $documentHistories
+                    ->where('action', TspAction::FLR_VERIFIED_COMMITTEE)
                     ->last();
 
-                if (!$lastHistory) {
+                if (!$VerifiedCommittee) {
                     continue;
                 }
 
-                $actualSla = round(
-                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
-                    2
-                );
+                // Ambil Upload BOD Signed Document yang terakhir setelah Verified FLR Committee
+                $uploadBodSignedDocument = $documentHistories
+                    ->filter(function ($history) use ($VerifiedCommittee) {
+
+                        return $history->action === TspAction::UPLOAD_BOD_SIGNED_DOCUMENT
+                            && (
+                                $history->created_at > $VerifiedCommittee->created_at
+                                || (
+                                    $history->created_at == $VerifiedCommittee->created_at
+                                    && $history->id > $VerifiedCommittee->id
+                                )
+                            );
+                    })
+                    ->last();
+
+                if (!$uploadBodSignedDocument) {
+                    continue;
+                }
+
+                // Actual SLA = Upload BOD Signed Document - Verified FLR Committee
+                $actualSla = Carbon::parse($VerifiedCommittee->created_at)
+                    ->diffInSeconds(
+                        Carbon::parse($uploadBodSignedDocument->created_at)
+                    ) / 3600;
 
                 $totalActualSlaBOD += $actualSla;
             }
@@ -607,59 +605,56 @@ class DashboardController extends Controller
 
             $subStage4 = TspRequestStage::find(4);
 
-            $totalDocumentsSubStage4 = TspRequestDocument::where('stage_id', 4)->whereNull('deleted_at')->count();
+            $DocumentsSubStage4 = TspRequestDocument::where('stage_id', '>', 4)->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $totalDocumentsSubStage4;
+            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $DocumentsSubStage4->count();
 
             // 2. AMBIL DATA HISTORY
-            $requestDocumentIdsNegotiation = TspRequestDocument::whereIn('stage_id', [5, 6, 7, 8, 9, 10, 11])
-                ->whereNull('deleted_at')->pluck('id')->toArray();
-            $historiesNegotiation = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIdsNegotiation)
+            $historiesNegotiation = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage4->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
                 ->get()
                 ->groupBy('request_document_id');
 
-            // 3. KONFIGURASI STAGE DAN SUBSTAGE
-            $conditionsNegotiation = [
-                'stage_5' => fn($h) => (int) $h->stage_id === 5,
-                'stage_6' => fn($h) => (int) $h->stage_id === 6,
-                'stage_7' => fn($h) => (int) $h->stage_id === 7,
-                'stage_8' => fn($h) => (int) $h->stage_id === 8,
-                'stage_9' => fn($h) => (int) $h->stage_id === 9,
-                'stage_10' => fn($h) => (int) $h->stage_id === 10,
-                'stage_11' => fn($h) => (int) $h->stage_id === 11
-            ];
-
             $totalActualSlaNegotiation = 0;
-            $slaSummary = [];
 
-            $now = Carbon::now();
-
-
-            // 4. HITUNG ACTUAL SLA
             foreach ($historiesNegotiation as $documentHistories) {
 
-                $lastHistory = collect($conditionsNegotiation)
-                    ->map(
-                        fn($condition) => $documentHistories
-                            ->filter($condition)
-                            ->last()
-                    )
-                    ->filter()
-                    ->sortBy('created_at')
+                // Ambil history Verified LD committee terakhir
+                $VerifiedCommittee = $documentHistories
+                    ->where('action', TspAction::LD_VERIFIED_COMMITTEE)
                     ->last();
 
-                if (!$lastHistory) {
+                if (!$VerifiedCommittee) {
                     continue;
                 }
 
-                $actualSla = round(
-                    Carbon::parse($lastHistory->created_at)->diffInSeconds($now) / 3600,
-                    2
-                );
+                // Ambil Upload Final Document yang terakhir setelah Verified LD Committee
+                $uploadFinalDocument = $documentHistories
+                    ->filter(function ($history) use ($VerifiedCommittee) {
+
+                        return $history->action === TspAction::UPLOAD_FINAL_DOCUMENT
+                            && (
+                                $history->created_at > $VerifiedCommittee->created_at
+                                || (
+                                    $history->created_at == $VerifiedCommittee->created_at
+                                    && $history->id > $VerifiedCommittee->id
+                                )
+                            );
+                    })
+                    ->last();
+
+                if (!$uploadFinalDocument) {
+                    continue;
+                }
+
+                // Actual SLA = Upload Final Document - Verified LD Committee
+                $actualSla = Carbon::parse($VerifiedCommittee->created_at)
+                    ->diffInSeconds(
+                        Carbon::parse($uploadFinalDocument->created_at)
+                    ) / 3600;
 
                 $totalActualSlaNegotiation += $actualSla;
             }
