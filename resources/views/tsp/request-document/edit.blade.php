@@ -596,6 +596,12 @@
                                                 name="draft_contract" id="draft_contract" accept=".pdf"
                                                 placeholder="Draft Contract" data-label="Draf Contract">
 
+                                            <div class="form-text">
+
+                                                Format PDF, maksimal 10 MB.
+
+                                            </div>
+
                                             @if ($draftContract)
                                                 <div class="mt-2">
                                                     <small class="text-muted d-block">Existing Document:</small>
@@ -631,6 +637,12 @@
                                                 name="quotation" id="quotation" accept=".pdf"
                                                 value="{{ old('quotation', $requestDocument->quotation) }}"
                                                 placeholder="Quotation" data-label="Quotation">
+
+                                            <div class="form-text">
+
+                                                Format PDF, maksimal 10 MB.
+
+                                            </div>
 
                                             @if ($quotation)
                                                 <div class="mt-2">

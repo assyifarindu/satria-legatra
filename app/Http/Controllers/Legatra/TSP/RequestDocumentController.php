@@ -37,6 +37,7 @@ use Vinkla\Hashids\Facades\Hashids;
 use Illuminate\Support\Carbon;
 use App\Models\Table\Notification;
 use Illuminate\Support\Facades\Log;
+use App\Constants\TspAction;
 
 
 class RequestDocumentController extends Controller
@@ -1479,7 +1480,7 @@ class RequestDocumentController extends Controller
                     'request_document_id' => $requestDocument->id,
                     'stage_id' => 1,
                     'status_id' => 1,
-                    'action' => 'Create Draft',
+                    'action' => TspAction::CREATE_DRAFT,
                     'action_by' => Auth::id(),
                     'created_by' => Auth::id(),
                     'created_at' => now(),
@@ -1489,7 +1490,7 @@ class RequestDocumentController extends Controller
                     'request_document_id' => $requestDocument->id,
                     'stage_id' => 1,
                     'status_id' => 2,
-                    'action' => 'Submit',
+                    'action' => TspAction::SUBMIT,
                     'action_by' => Auth::id(),
                     'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
                     'created_by' => Auth::id(),
@@ -2093,7 +2094,7 @@ class RequestDocumentController extends Controller
                     'stage_id' => 1,
                     'substage_id' => null,
                     'status_id' => 1,
-                    'action' => 'Update Draft',
+                    'action' => TspAction::UPDATE_DRAFT,
                     'action_by' => Auth::id(),
                     'created_by' => Auth::id(),
                     'created_at' => now(),
@@ -2107,7 +2108,7 @@ class RequestDocumentController extends Controller
                     'stage_id' => 1,
                     'substage_id' => null,
                     'status_id' => 2,
-                    'action' => 'Submit',
+                    'action' => TspAction::SUBMIT,
                     'action_by' => Auth::id(),
                     'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
                     'created_by' => Auth::id(),
@@ -2325,7 +2326,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => 1,
                 'substage_id' => null,
                 'status_id' => 3,
-                'action' => 'Cancel',
+                'action' => TspAction::CANCEL,
                 'action_by' => Auth::id(),
                 'created_by' => Auth::id(),
                 'created_at' => now(),
@@ -2629,7 +2630,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocument->stage_id,
                 'substage_id' => $requestDocument->substage_id ?? null,
                 'status_id' => 4,
-                'action' => 'Decline',
+                'action' => TspAction::DECLINE,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -2804,7 +2805,7 @@ class RequestDocumentController extends Controller
 
                 'status_id' => 5,
 
-                'action' => 'Legal Drafting',
+                'action' => TspAction::LEGAL_DRAFTING,
                 'action_by' => Auth::id(),
 
                 'created_by' => Auth::id(),
@@ -2938,7 +2939,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Submit Legal Drafting',
+                'action' => TspAction::LD_SUBMIT,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -3032,7 +3033,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Request to Revision LD by User',
+                'action' => TspAction::LD_REQUEST_REVISION_USER,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
             ]);
@@ -3299,7 +3300,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => $afterCommitteReview ? 'Revisi Legal Drafting After Review Committe' : 'Revisi Legal Drafting',
+                'action' => TspAction::LD_REVISION_BY_ADMIN,
                 'action_by' => Auth::id(),
                 'assigned_to' => $afterCommitteReview ? $committee->committee_id : $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -3397,7 +3398,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Verified by user',
+                'action' => TspAction::LD_VERIFIED_USER,
                 'action_by' => Auth::id(),
                 'assigned_to' => $committee->committee_id,
                 'created_by' => Auth::id(),
@@ -3502,7 +3503,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Request to Revision LD by Committee',
+                'action' => TspAction::LD_REQUEST_REVISION_COMMITTEE,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
             ]);
@@ -3922,82 +3923,82 @@ class RequestDocumentController extends Controller
 
             /*UPDATE DRAFT CONTRACT*/
 
-            if ($request->hasFile('draft_contract')) {
+            // if ($request->hasFile('draft_contract')) {
 
-                $file = $request->file('draft_contract');
+            $file = $request->file('draft_contract');
 
-                $name = pathinfo(
-                    $file->getClientOriginalName(),
-                    PATHINFO_FILENAME
-                );
+            $name = pathinfo(
+                $file->getClientOriginalName(),
+                PATHINFO_FILENAME
+            );
 
-                $fileName = $name
-                    . '-'
-                    . time()
-                    . '.'
-                    . $file->getClientOriginalExtension();
+            $fileName = $name
+                . '-'
+                . time()
+                . '.'
+                . $file->getClientOriginalExtension();
 
-                $file->move(
-                    public_path('upload/request_document'),
-                    $fileName
-                );
+            $file->move(
+                public_path('upload/request_document'),
+                $fileName
+            );
 
-                $filePath =
-                    'upload/request_document/' . $fileName;
-
-
-                $existingFile = TspRequestDocumentFile::where(
-                    'request_document_id',
-                    $requestDocument->id
-                )
-                    ->where(
-                        'document_type',
-                        'Draft Contract User'
-                    )
-                    ->first();
+            $filePath =
+                'upload/request_document/' . $fileName;
 
 
-                if ($existingFile) {
-
-                    /*Hapus file lama jika ada*/
-
-                    if (
-                        $existingFile->file_path &&
-                        file_exists(
-                            public_path($existingFile->file_path)
-                        )
-                    ) {
-                        unlink(
-                            public_path(
-                                $existingFile->file_path
-                            )
-                        );
-                    }
+            // $existingFile = TspRequestDocumentFile::where(
+            //     'request_document_id',
+            //     $requestDocument->id
+            // )
+            //     ->where(
+            //         'document_type',
+            //         'Draft Contract User'
+            //     )
+            //     ->first();
 
 
-                    $existingFile->update([
-                        'name' => $fileName,
+            // if ($existingFile) {
 
-                        'file_path' =>
-                        $filePath,
-                    ]);
-                } else {
+            //     /*Hapus file lama jika ada*/
 
-                    TspRequestDocumentFile::create([
-                        'request_document_id' =>
-                        $requestDocument->id,
+            //     if (
+            //         $existingFile->file_path &&
+            //         file_exists(
+            //             public_path($existingFile->file_path)
+            //         )
+            //     ) {
+            //         unlink(
+            //             public_path(
+            //                 $existingFile->file_path
+            //             )
+            //         );
+            //     }
 
-                        'name' => $fileName,
 
-                        'document_type' =>
-                        'Draft Contract User',
+            //     $existingFile->update([
+            //         'name' => $fileName,
 
-                        'file_path' =>
-                        $filePath,
-                        'created_by' => Auth::id(),
-                    ]);
-                }
-            }
+            //         'file_path' =>
+            //         $filePath,
+            //     ]);
+            // } else {
+
+            TspRequestDocumentFile::create([
+                'request_document_id' =>
+                $requestDocument->id,
+
+                'name' => $fileName,
+
+                'document_type' =>
+                'Draft Contract User',
+
+                'file_path' =>
+                $filePath,
+                'created_by' => Auth::id(),
+            ]);
+            //     }
+            // }
 
 
             /*UPDATE QUOTATION*/
@@ -4093,7 +4094,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Request to Revision LD by User After Committee Review',
+                'action' => TspAction::LD_REVISION_BY_USER,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
                 'created_by' => Auth::id(),
@@ -4227,7 +4228,7 @@ class RequestDocumentController extends Controller
 
                     'status_id' => $requestDocument->status_id,
 
-                    'action' => 'Verified by Committee',
+                    'action' => TspAction::LD_VERIFIED_COMMITTEE,
 
                     'action_by' => Auth::id(),
 
@@ -4307,7 +4308,7 @@ class RequestDocumentController extends Controller
 
                     'status_id' => $requestDocument->status_id,
 
-                    'action' => 'All Committees Verified',
+                    'action' => TspAction::LD_VERIFIED_COMMITTEE,
 
                     'action_by' => Auth::id(),
 
@@ -4492,7 +4493,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Upload Final Document',
+                'action' => TspAction::UPLOAD_FINAL_DOCUMENT,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
             ]);
@@ -4688,7 +4689,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Create Form Legal Review',
+                'action' => TspAction::CREATE_FLR,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -4782,7 +4783,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Request to Revision FLR by User',
+                'action' => TspAction::FLR_REQUEST_REVISION_USER,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
             ]);
@@ -4956,7 +4957,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Revision Form Legal Review',
+                'action' => TspAction::FLR_REVISION,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -5061,7 +5062,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Verified Form Legal Review by user',
+                'action' => TspAction::FLR_VERIFIED_USER,
                 'action_by' => Auth::id(),
                 'assigned_to' => $committee->committee_id,
                 'created_by' => Auth::id(),
@@ -5158,7 +5159,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Request to Revision FLR by Committee',
+                'action' => TspAction::FLR_REQUEST_REVISION_COMMITTEE,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
             ]);
@@ -5329,7 +5330,7 @@ class RequestDocumentController extends Controller
 
                     'status_id' => $requestDocument->status_id,
 
-                    'action' => 'Verified by Committee',
+                    'action' => TspAction::FLR_VERIFIED_COMMITTEE,
 
                     'action_by' => Auth::id(),
 
@@ -5409,7 +5410,7 @@ class RequestDocumentController extends Controller
 
                     'status_id' => $requestDocument->status_id,
 
-                    'action' => 'All Committees Verified',
+                    'action' => TspAction::FLR_VERIFIED_COMMITTEE,
 
                     'action_by' => Auth::id(),
 
@@ -5532,7 +5533,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Upload BOD Signed Document',
+                'action' => TspAction::UPLOAD_BOD_SIGNED_DOCUMENT,
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
                 'created_by' => Auth::id(),
@@ -5659,7 +5660,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Upload Customer Signed Document',
+                'action' => TspAction::UPLOAD_CUSTOMER_SIGNED_DOCUMENT,
                 'action_by' => Auth::id(),
                 'created_by' => Auth::id(),
             ]);
@@ -5774,7 +5775,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Confirm Document for Filing',
+                'action' => TspAction::CONFIRM_DOCUMENT_FILING,
                 'action_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
                 'created_by' => Auth::id(),
@@ -5883,7 +5884,7 @@ class RequestDocumentController extends Controller
                 'stage_id' => $requestDocumentExisting->stage_id,
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
-                'action' => 'Document Filing',
+                'action' => TspAction::DOCUMENT_FILING,
                 'action_by' => Auth::id(),
                 'created_by' => Auth::id(),
             ]);
@@ -6025,7 +6026,7 @@ class RequestDocumentController extends Controller
                 ];
             }
             TspDocumentFile::insert($files);
-            
+
             // Document Committee
             $requestDocumentCommittees = TspRequestDocumentCommittees::where('request_document_id', $requestDocument->id)->get();
             $committees = [];

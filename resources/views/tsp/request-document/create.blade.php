@@ -569,6 +569,12 @@
                                                 name="draft_contract" id="draft_contract" accept=".pdf"
                                                 data-label="Draft Contract" required>
 
+                                            <div class="form-text">
+
+                                                Format PDF, maksimal 10 MB.
+
+                                            </div>
+
                                             @error('draft_contract')
                                                 <div class="invalid-feedback d-block">
                                                     {{ $message }}
@@ -592,6 +598,12 @@
                                                 class="form-control @error('quotation') is-invalid @enderror"
                                                 name="quotation" id="quotation" accept=".pdf" data-label="Quotation"
                                                 required>
+
+                                            <div class="form-text">
+
+                                                Format PDF, maksimal 10 MB.
+
+                                            </div>
 
                                             @error('quotation')
                                                 <div class="invalid-feedback d-block">
@@ -619,6 +631,7 @@
                                                     <button class="btn btn-primary form-control" id="add_upload"><i
                                                             class="fas fa-plus"></i></button>
                                                 </div>
+
 
                                                 @error('other')
                                                     <div class="text-danger mt-1">

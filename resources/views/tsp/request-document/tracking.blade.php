@@ -680,6 +680,12 @@
                             `{{ url('/tsp/download-feedback-file') }}/${feedback.file_id}` :
                             null;
 
+                        // Hapus timestamp sebelum ekstensi file
+                        const fileName = (feedback.file_name ?? '-').replace(
+                            /-\d+(?=\.[^.]+$)/,
+                            ''
+                        );
+
                         html += `
                            <div class="border p-3 mb-3 rounded">
                                 <div class="row align-items-start">
@@ -699,25 +705,25 @@
 
                                     <!-- Attachment -->
                                     ${fileUrl ? `
-                                                                                                                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                                                                                                                    <a href="${fileUrl}"
-                                                                                                                    target="_blank"
-                                                                                                                    rel="noopener noreferrer"
-                                                                                                                    class="text-decoration-none">
+                                                                                                                                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                                                                                                                        <a href="${fileUrl}"
+                                                                                                                                        target="_blank"
+                                                                                                                                        rel="noopener noreferrer"
+                                                                                                                                        class="text-decoration-none">
 
-                                                                                                                        <i class="mdi mdi-file-download-outline text-muted font-20"
-                                                                                                                        title="Download"
-                                                                                                                        tabindex="0"
-                                                                                                                        data-plugin="tippy"
-                                                                                                                        data-tippy-placement="top">
-                                                                                                                        </i>
-                                                                                                                    </a>
+                                                                                                                                            <i class="mdi mdi-file-download-outline text-muted font-20"
+                                                                                                                                            title="Download"
+                                                                                                                                            tabindex="0"
+                                                                                                                                            data-plugin="tippy"
+                                                                                                                                            data-tippy-placement="top">
+                                                                                                                                            </i>
+                                                                                                                                        </a>
 
-                                                                                                                    <div class="small text-muted mt-1 text-break">
-                                                                                                                        ${feedback.file_name ?? '-'}
-                                                                                                                    </div>
-                                                                                                                </div>
-                                                                                                            ` : ''}
+                                                                                                                                        <div class="small text-muted mt-1 text-break">
+                                                                                                                                            ${fileName}
+                                                                                                                                        </div>
+                                                                                                                                    </div>
+                                                                                                                                ` : ''}
 
                                 </div>
                             </div>
@@ -836,7 +842,36 @@
                 // RENDER FILES
 
                 if (data.files && data.files.length > 0) {
-                    data.files.forEach(function(file) {
+                    const sortedFiles = [...data.files].sort(function(a, b) {
+                        const isDraftA = a.document_type === 'Draft Contract User';
+                        const isDraftB = b.document_type === 'Draft Contract User';
+
+                        if (isDraftA && !isDraftB) return -1;
+                        if (!isDraftA && isDraftB) return 1;
+
+                        if (isDraftA && isDraftB) {
+                            return new Date(a.created_at) - new Date(b.created_at);
+                        }
+
+                        return 0;
+                    });
+
+                    let draftContractIndex = 0;
+
+                    sortedFiles.forEach(function(file) {
+                        // Hapus timestamp sebelum ekstensi file
+                        const fileName = (file.name ?? '-').replace(/-\d+(?=\.[^.]+$)/, '');
+
+                        let documentType = file.document_type ?? '-';
+
+                        if (file.document_type === 'Draft Contract User') {
+                            if (draftContractIndex > 0) {
+                                documentType += ` Revision ${draftContractIndex}`;
+                            }
+
+                            draftContractIndex++;
+                        }
+
 
                         filesHtml += `
                             <div class="border p-3 mb-3 rounded">
@@ -861,14 +896,14 @@
 
                                             <i class="mdi mdi-file-document"></i>
 
-                                            ${file.name ?? '-'}
+                                            ${fileName ?? '-'}
 
                                         </a>
 
                                     </label>
 
                                     <div class="text-muted small mt-1">
-                                        ${file.document_type ?? '-'}
+                                        ${documentType ?? '-'}
                                     </div>
 
                                 </div>
@@ -981,37 +1016,37 @@
                             </div>
 
                             ${([3, 6].includes(Number(stageId)) && [1, 2, 4, 5].includes(Number(selectedSubstageId ?? data.substage_id))) ? `
-                                    <hr class="my-3">
-                                    <!-- COMMITTEE INFORMATION -->
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <h6 class="mb-3">Committee Information</h6>
+                                                        <hr class="my-3">
+                                                        <!-- COMMITTEE INFORMATION -->
+                                                        <div class="row">
+                                                            <div class="col-md-12">
+                                                                <h6 class="mb-3">Committee Information</h6>
 
-                                            <style>
-                                                #request-document-detail .list-unstyled {
-                                                    padding-left: 1.25rem !important;
-                                                }
+                                                                <style>
+                                                                    #request-document-detail .list-unstyled {
+                                                                        padding-left: 1.25rem !important;
+                                                                    }
 
-                                                #request-document-detail .list-unstyled li {
-                                                    list-style-type: disc !important;
-                                                    margin-bottom: 4px;
-                                                }
-                                            </style>
+                                                                    #request-document-detail .list-unstyled li {
+                                                                        list-style-type: disc !important;
+                                                                        margin-bottom: 4px;
+                                                                    }
+                                                                </style>
 
-                                            ${committees.length > 0 ? `
+                                                                ${committees.length > 0 ? `
                                             <ul class="list-unstyled mb-0">
                                                 ${committees.map(committee => `
-                                                        <li>${committee.committee_name ?? '-'}</li>
-                                                    `).join('')}
+                                                                            <li>${committee.committee_name ?? '-'}</li>
+                                                                        `).join('')}
                                             </ul>
                                         ` : `
                                             <div class="text-muted small">
                                                 No committee information available.
                                             </div>
                                         `}
-                                        </div>
-                                    </div>
-                                ` : ''}
+                                                            </div>
+                                                        </div>
+                                                    ` : ''}
                     </div>
                 </div>
 
