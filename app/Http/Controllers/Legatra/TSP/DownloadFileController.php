@@ -44,37 +44,37 @@ class DownloadFileController extends Controller
                 return redirect()->route('tsp.request-document')->with('error', 'File not found.');
             }
 
-            date_default_timezone_set('Asia/Jakarta');
-            $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
+            // date_default_timezone_set('Asia/Jakarta');
+            // $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
 
-            // 1. Tentukan path skrip Python dan file output sementara
-            $scriptPath = storage_path('app/scripts/add_timestamp.py');
-            $outputPath = storage_path('app/temp/' . $file->name);
+            // // 1. Tentukan path skrip Python dan file output sementara
+            // $scriptPath = storage_path('app/scripts/add_timestamp.py');
+            // $outputPath = storage_path('app/temp/' . $file->name);
 
-            // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
-            // Untuk Windows (XAMPP / Local):
-            $pythonExe = base_path('venv/Scripts/python.exe');
+            // // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
+            // // Untuk Windows (XAMPP / Local):
+            // $pythonExe = base_path('venv/Scripts/python.exe');
 
-            // Pastikan folder temp ada
-            if (!file_exists(storage_path('app/temp'))) {
-                mkdir(storage_path('app/temp'), 0755, true);
-            }
+            // // Pastikan folder temp ada
+            // if (!file_exists(storage_path('app/temp'))) {
+            //     mkdir(storage_path('app/temp'), 0755, true);
+            // }
 
-            // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
-            $pythonCommand = escapeshellarg($pythonExe) . " " .
-                escapeshellarg($scriptPath) . " " .
-                escapeshellarg($file->file_path) . " " .
-                escapeshellarg($outputPath) . " " .
-                escapeshellarg($timestampText);
-            $output = [];
-            $resultCode = 0;
-            exec($pythonCommand . " 2>&1", $output, $resultCode);
+            // // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
+            // $pythonCommand = escapeshellarg($pythonExe) . " " .
+            //     escapeshellarg($scriptPath) . " " .
+            //     escapeshellarg($file->file_path) . " " .
+            //     escapeshellarg($outputPath) . " " .
+            //     escapeshellarg($timestampText);
+            // $output = [];
+            // $resultCode = 0;
+            // exec($pythonCommand . " 2>&1", $output, $resultCode);
 
             // Cek apakah eksekusi python sukses
-            if ($resultCode !== 0 || !file_exists($outputPath)) {
-                Log::error("Python PDF Error: " . implode("\n", $output));
-                return redirect()->route('tsp.request-document')->with('error', 'Gagal memproses file PDF.');
-            }
+            // if ($resultCode !== 0 || !file_exists($outputPath)) {
+            //     Log::error("Python PDF Error: " . implode("\n", $output));
+            //     return redirect()->route('tsp.request-document')->with('error', 'Gagal memproses file PDF.');
+            // }
 
             // 3. Simpan data download user ke database
             TspRequestDocumentFileDownloads::create([
@@ -89,11 +89,10 @@ class DownloadFileController extends Controller
             $fileName = preg_replace('/-\d+(?=\.[^.]+$)/', '', $file->name);
 
             // 4. Kirim file hasil modifikasi ke user untuk diunduh, lalu hapus file temp setelahnya
-            return response()->download($outputPath, $fileName, [
+            return response()->download($file->file_path, $fileName, [
                 'Content-Type' => 'application/pdf',
-            ])->deleteFileAfterSend(true);
+            ]);
         } catch (\Exception $e) {
-            dd($e);
             return redirect()->route('tsp.request-document')->with('error', 'Failed to download file. Please try again.');
         }
     }
@@ -113,37 +112,37 @@ class DownloadFileController extends Controller
                 return redirect()->route('tsp.request-document')->with('error', 'File not found.');
             }
 
-            date_default_timezone_set('Asia/Jakarta');
-            $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
+            // date_default_timezone_set('Asia/Jakarta');
+            // $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
 
-            // 1. Tentukan path skrip Python dan file output sementara
-            $scriptPath = storage_path('app/scripts/add_timestamp.py');
-            $outputPath = storage_path('app/temp/' . $file->name);
+            // // 1. Tentukan path skrip Python dan file output sementara
+            // $scriptPath = storage_path('app/scripts/add_timestamp.py');
+            // $outputPath = storage_path('app/temp/' . $file->name);
 
-            // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
-            // Untuk Windows (XAMPP / Local):
-            $pythonExe = base_path('venv/Scripts/python.exe');
+            // // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
+            // // Untuk Windows (XAMPP / Local):
+            // $pythonExe = base_path('venv/Scripts/python.exe');
 
-            // Pastikan folder temp ada
-            if (!file_exists(storage_path('app/temp'))) {
-                mkdir(storage_path('app/temp'), 0755, true);
-            }
+            // // Pastikan folder temp ada
+            // if (!file_exists(storage_path('app/temp'))) {
+            //     mkdir(storage_path('app/temp'), 0755, true);
+            // }
 
-            // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
-            $pythonCommand = escapeshellarg($pythonExe) . " " .
-                escapeshellarg($scriptPath) . " " .
-                escapeshellarg($file->file_path) . " " .
-                escapeshellarg($outputPath) . " " .
-                escapeshellarg($timestampText);
-            $output = [];
-            $resultCode = 0;
-            exec($pythonCommand . " 2>&1", $output, $resultCode);
+            // // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
+            // $pythonCommand = escapeshellarg($pythonExe) . " " .
+            //     escapeshellarg($scriptPath) . " " .
+            //     escapeshellarg($file->file_path) . " " .
+            //     escapeshellarg($outputPath) . " " .
+            //     escapeshellarg($timestampText);
+            // $output = [];
+            // $resultCode = 0;
+            // exec($pythonCommand . " 2>&1", $output, $resultCode);
 
-            // Cek apakah eksekusi python sukses
-            if ($resultCode !== 0 || !file_exists($outputPath)) {
-                Log::error("Python PDF Error: " . implode("\n", $output));
-                return redirect()->route('tsp.request-document')->with('error', 'Gagal memproses file PDF.');
-            }
+            // // Cek apakah eksekusi python sukses
+            // if ($resultCode !== 0 || !file_exists($outputPath)) {
+            //     Log::error("Python PDF Error: " . implode("\n", $output));
+            //     return redirect()->route('tsp.request-document')->with('error', 'Gagal memproses file PDF.');
+            // }
 
             // 3. Simpan data download user ke database
             TspRequestDocumentFeedbackFileDownloads::create([
@@ -158,9 +157,9 @@ class DownloadFileController extends Controller
             $fileName = preg_replace('/-\d+(?=\.[^.]+$)/', '', $file->name);
 
             // 4. Kirim file hasil modifikasi ke user untuk diunduh, lalu hapus file temp setelahnya
-            return response()->download($outputPath, $fileName, [
+            return response()->download($file->file_path, $fileName, [
                 'Content-Type' => 'application/pdf',
-            ])->deleteFileAfterSend(true);
+            ]);
         } catch (\Exception $e) {
             return redirect()->route('tsp.request-document')->with('error', 'Failed to download file. Please try again.');
         }
@@ -181,37 +180,37 @@ class DownloadFileController extends Controller
                 return redirect()->route('tsp.monitoring.active-contract')->with('error', 'File not found.');
             }
 
-            date_default_timezone_set('Asia/Jakarta');
-            $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
+            // date_default_timezone_set('Asia/Jakarta');
+            // $timestampText = 'Diunduh oleh ' . $user->name . ' pada ' . date('d-m-Y H:i:s') . ' WIB';
 
-            // 1. Tentukan path skrip Python dan file output sementara
-            $scriptPath = storage_path('app/scripts/add_timestamp.py');
-            $outputPath = storage_path('app/temp/' . $file->name);
+            // // 1. Tentukan path skrip Python dan file output sementara
+            // $scriptPath = storage_path('app/scripts/add_timestamp.py');
+            // $outputPath = storage_path('app/temp/' . $file->name);
 
-            // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
-            // Untuk Windows (XAMPP / Local):
-            $pythonExe = base_path('venv/Scripts/python.exe');
+            // // Path ke python.exe di dalam venv (Sesuaikan dengan OS Anda)
+            // // Untuk Windows (XAMPP / Local):
+            // $pythonExe = base_path('venv/Scripts/python.exe');
 
-            // Pastikan folder temp ada
-            if (!file_exists(storage_path('app/temp'))) {
-                mkdir(storage_path('app/temp'), 0755, true);
-            }
+            // // Pastikan folder temp ada
+            // if (!file_exists(storage_path('app/temp'))) {
+            //     mkdir(storage_path('app/temp'), 0755, true);
+            // }
 
-            // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
-            $pythonCommand = escapeshellarg($pythonExe) . " " .
-                escapeshellarg($scriptPath) . " " .
-                escapeshellarg($file->file_path) . " " .
-                escapeshellarg($outputPath) . " " .
-                escapeshellarg($timestampText);
-            $output = [];
-            $resultCode = 0;
-            exec($pythonCommand . " 2>&1", $output, $resultCode);
+            // // 2. Jalankan skrip Python dengan escapeshellarg untuk keamanan
+            // $pythonCommand = escapeshellarg($pythonExe) . " " .
+            //     escapeshellarg($scriptPath) . " " .
+            //     escapeshellarg($file->file_path) . " " .
+            //     escapeshellarg($outputPath) . " " .
+            //     escapeshellarg($timestampText);
+            // $output = [];
+            // $resultCode = 0;
+            // exec($pythonCommand . " 2>&1", $output, $resultCode);
 
-            // Cek apakah eksekusi python sukses
-            if ($resultCode !== 0 || !file_exists($outputPath)) {
-                Log::error("Python PDF Error: " . implode("\n", $output));
-                return redirect()->route('tsp.monitoring.active-contract')->with('error', 'Gagal memproses file PDF.');
-            }
+            // // Cek apakah eksekusi python sukses
+            // if ($resultCode !== 0 || !file_exists($outputPath)) {
+            //     Log::error("Python PDF Error: " . implode("\n", $output));
+            //     return redirect()->route('tsp.monitoring.active-contract')->with('error', 'Gagal memproses file PDF.');
+            // }
 
             // 3. Simpan data download user ke database
             TspDocumentFileDownload::create([
@@ -222,10 +221,13 @@ class DownloadFileController extends Controller
                 'created_at' => now()
             ]);
 
+            // Hapus timestamp sebelum ekstensi file
+            $fileName = preg_replace('/-\d+(?=\.[^.]+$)/', '', $file->name);
+
             // 4. Kirim file hasil modifikasi ke user untuk diunduh, lalu hapus file temp setelahnya
-            return response()->download($outputPath, $file->file_name, [
+            return response()->download($file->file_path, $fileName, [
                 'Content-Type' => 'application/pdf',
-            ])->deleteFileAfterSend(true);
+            ]);
         } catch (\Exception $e) {
             return redirect()->route('tsp.monitoring.active-contract')->with('error', 'Failed to download file. Please try again.');
         }
