@@ -706,7 +706,15 @@
                                                         @foreach ($other as $file)
                                                             <a href="{{ url('/tsp/download-request-document-file') }}/{{ $file->id }}"
                                                                 target="_blank" rel="noopener">
-                                                                {{ $file->name ?? basename($file->file_path) }}
+                                                                @php
+                                                                    $fileNameOther = preg_replace(
+                                                                        '/-\d+(?=\.[^.]+$)/',
+                                                                        '',
+                                                                        $file->name ??
+                                                                            basename($file->file_path ?? '-'),
+                                                                    );
+                                                                @endphp
+                                                                {{ $fileNameOther }}
                                                             </a><br>
                                                         @endforeach
                                                         <small class="text-muted d-block mt-1">
