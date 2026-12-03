@@ -3596,7 +3596,7 @@ class RequestDocumentController extends Controller
 
             $draftContract = $requestDocument->files
                 ->where('document_type', 'Draft Contract User')
-                ->first();
+                ->all();
 
             $quotation = $requestDocument->files
                 ->where('document_type', 'Quotation')

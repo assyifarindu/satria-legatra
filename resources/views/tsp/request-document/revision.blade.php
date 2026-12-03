@@ -593,13 +593,38 @@
 
                                             </div>
 
-                                            @if ($draftContract)
+                                            @if ($draftContract && count($draftContract) > 0)
                                                 <div class="mt-2">
                                                     <small class="text-muted d-block">Existing Document:</small>
-                                                    <a href="{{ url('/tsp/download-request-document-file') }}/{{ $draftContract->id }}"
-                                                        target="_blank" rel="noopener">
-                                                        {{ $draftContract->name ?? basename($draftContract->file_path) }}
-                                                    </a>
+
+                                                    @foreach ($draftContract as $index => $file)
+                                                        <a href="{{ url('/tsp/download-request-document-file') }}/{{ $file->id }}"
+                                                            target="_blank" rel="noopener">
+                                                            @php
+                                                                $fileName = preg_replace(
+                                                                    '/-\d+(?=\.[^.]+$)/',
+                                                                    '',
+                                                                    $file->name ?? basename($file->file_path ?? '-'),
+                                                                );
+
+                                                                $orderIndex =
+                                                                    collect($draftContract)
+                                                                        ->sortBy('created_at')
+                                                                        ->values()
+                                                                        ->search(fn($item) => $item->id === $file->id) +
+                                                                    1;
+
+                                                                // Data pertama = dokumen awal (tanpa Rev)
+                                                                // Data kedua = Rev 1, ketiga = Rev 2, dst
+                                                                $revNumber = $orderIndex - 1;
+                                                            @endphp
+
+                                                            {{ $fileName }}@if ($orderIndex > 1)
+                                                                (Rev {{ $revNumber }})
+                                                            @endif
+                                                        </a><br>
+                                                    @endforeach
+
                                                     <small class="text-muted d-block mt-1">
                                                         Kosongkan upload jika tidak ingin mengganti file.
                                                     </small>
@@ -637,7 +662,15 @@
                                                     <small class="text-muted d-block">Existing Document:</small>
                                                     <a href="{{ url('/tsp/download-request-document-file') }}/{{ $quotation->id }}"
                                                         target="_blank" rel="noopener">
-                                                        {{ $quotation->name ?? basename($quotation->file_path) }}
+                                                        @php
+                                                            $fileNameQuotation = preg_replace(
+                                                                '/-\d+(?=\.[^.]+$)/',
+                                                                '',
+                                                                $quotation->name ??
+                                                                    basename($quotation->file_path ?? '-'),
+                                                            );
+                                                        @endphp
+                                                        {{ $fileNameQuotation }}
                                                     </a>
                                                     <small class="text-muted d-block mt-1">
                                                         Kosongkan upload jika tidak ingin mengganti file.

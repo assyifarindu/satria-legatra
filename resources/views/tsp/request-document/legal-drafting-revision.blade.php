@@ -123,40 +123,19 @@
                                 {{-- EXISTING DRAFT CONTRACT --}}
 
                                 @if ($draftContract)
-                                    <div class="border rounded p-3 mb-3">
-
-                                        <div class="d-flex justify-content-between align-items-center">
-
-                                            <div>
-
-                                                <i class="mdi mdi-file-pdf-box text-danger font-22"></i>
-
-                                                <span class="ms-2">
-
-                                                    {{ $draftContract->name }}
-
-                                                </span>
-
-                                                <small class="d-block text-muted ms-4">
-
-                                                    Draft Contract sebelumnya
-
-                                                </small>
-
-                                            </div>
-
-
-                                            <a href="{{ url('/tsp/download-request-document-file') }}/{{ $draftContract->id }}"
-                                                target="_blank" class="btn btn-sm btn-light">
-
-                                                <i class="mdi mdi-download"></i>
-
-                                                Download
-
-                                            </a>
-
-                                        </div>
-
+                                    <div class="mt-2">
+                                        <small class="text-muted d-block">Existing Document:</small>
+                                        <a href="{{ url('/tsp/download-request-document-file') }}/{{ $draftContract->id }}"
+                                            target="_blank" rel="noopener">
+                                            @php
+                                                $fileName = preg_replace(
+                                                    '/-\d+(?=\.[^.]+$)/',
+                                                    '',
+                                                    $draftContract->name ?? basename($draftContract->file_path ?? '-'),
+                                                );
+                                            @endphp
+                                            {{ $fileName }}
+                                        </a>
                                     </div>
                                 @endif
 
