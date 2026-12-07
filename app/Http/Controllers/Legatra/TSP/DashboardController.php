@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Constants\TspAction;
+use PhpParser\Comment\Doc;
 
 class DashboardController extends Controller
 {
@@ -86,7 +87,11 @@ class DashboardController extends Controller
     {
         try {
 
-            $pendingLegal = TspRequestDocument::whereIn('stage_id', [2])
+            $pendingLegal = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [2, 3, 5, 6])
+                    ->orWhereIn('substage_id', [3, 6])
+                    ->orWhereIn('status_id', [10, 12]);
+            })
                 ->whereNull('deleted_at')
                 ->count();
 
@@ -94,22 +99,32 @@ class DashboardController extends Controller
             // 1. TOTAL SLA STANDARD
             // ========================================
 
-            $stage2 = TspRequestStage::find(2);
+            // $stage2 = TspRequestStage::find(2);
+            $totalSlaStandard = 0;
 
-            $totalDocumentsStage2 = TspRequestDocument::where('stage_id', 2)->whereNull('deleted_at')->count();
+            $DocumentsPendingLegal = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [2, 3, 5])
+                    ->orWhere('substage_id', 3);
+            })
+                ->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardStage2 = ($stage2->sla_hours ?? 0) * $totalDocumentsStage2;
+            foreach ($DocumentsPendingLegal->get() as $document) {
+                $stagePendingLegal = TspRequestStage::find($document->stage_id);
+                $totalSlaStandard += ($stagePendingLegal->sla_hours ?? 0);
+            }
 
-            $totalSlaStandard = $totalSlaStandardStage2;
+            // $totalSlaStandardStage2 = ($stagePendingLegal->sla_hours ?? 0) * $DocumentsPendingLegal->count();
+
+            // $totalSlaStandard = $totalSlaStandardStage2;
 
 
             // ========================================
             // 2. AMBIL DATA HISTORY
             // ========================================
-            $requestDocumentIds = TspRequestDocument::whereIn('stage_id', [2])->whereNull('deleted_at')->pluck('id')->toArray();
+            // $requestDocumentIds = TspRequestDocument::whereIn('stage_id', [2])->whereNull('deleted_at')->pluck('id')->toArray();
 
-            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $requestDocumentIds)
+            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsPendingLegal->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
@@ -119,45 +134,91 @@ class DashboardController extends Controller
 
 
             // ========================================
-            // 3. HITUNG ACTUAL SLA PER DOKUMEN
+            // 3. HITUNG ACTUAL SLA BERDASARKAN ACTION
             // ========================================
 
-            $totalActualSlaStage2 = 0;
-
-            $countActualStage2 = 0;
-
-            $today = Carbon::today();
+            $totalActualSlaPendingLegal = 0;
+            $countActualPendingLegal = 0;
 
             foreach ($histories as $documentId => $documentHistories) {
 
-                // History sudah diurutkan berdasarkan created_at ascending.
-                $documentHistories = $documentHistories->values();
+                // Pastikan history berurutan berdasarkan waktu
+                $documentHistories = $documentHistories
+                    ->sortBy([
+                        ['created_at', 'asc'],
+                        ['id', 'asc'],
+                    ])
+                    ->values();
 
-                // Ambil history Stage 2 paling terakhir
-                $lastStage2 = $documentHistories
-                    ->filter(fn($history) => (int) $history->stage_id === 2)
-                    ->last();
+                // Helper untuk menghitung pasangan action
+                $calculateActionSla = function (
+                    $histories,
+                    $startActions,
+                    $endAction
+                ) {
+                    $totalSla = 0;
+                    $pendingStarts = [];
 
-                // Ambil stage terakhir dari Stage 2 
-                // berdasarkan created_at yang paling baru.
-                $lastHistory = collect([$lastStage2])
-                    ->filter()
-                    ->sortBy('created_at')
-                    ->last();
+                    foreach ($histories as $history) {
 
-                if (!$lastHistory) {
-                    continue;
-                }
+                        // Simpan waktu mulai
+                        if (in_array($history->action, $startActions, true)) {
+                            $pendingStarts[] = $history;
+                        }
 
-                $startDate = Carbon::parse($lastHistory->created_at);
-                $actualSla = round(
-                    ($startDate)->diffInSeconds(Carbon::now()) / 3600,
-                    2
+                        // Jika menemukan action selesai
+                        if ($history->action === $endAction && count($pendingStarts) > 0) {
+
+                            // Ambil start paling awal yang belum dipasangkan
+                            $startHistory = array_shift($pendingStarts);
+
+                            $actualSla = Carbon::parse($startHistory->created_at)
+                                ->diffInSeconds(
+                                    Carbon::parse($history->created_at)
+                                ) / 3600;
+
+                            $totalSla += $actualSla;
+                        }
+                    }
+
+                    return $totalSla;
+                };
+
+                // 1. Submit -> Submit Legal Drafting
+                $slaSubmit = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::SUBMIT],
+                    TspAction::LD_SUBMIT
                 );
 
-                if ((int) $lastHistory->stage_id === 2) {
-                    $totalActualSlaStage2 += $actualSla;
-                    $countActualStage2++;
+                // 2 & 3. Request Revision / Revisi LD by User
+                //    -> Revisi Legal Drafting
+                // Semua siklus revisi dihitung.
+                $slaRevision = $calculateActionSla(
+                    $documentHistories,
+                    [
+                        TspAction::LD_REQUEST_REVISION_USER,
+                        TspAction::LD_REVISION_BY_USER,
+                    ],
+                    TspAction::LD_REVISION_BY_ADMIN
+                );
+
+                // 4. Upload Final Document -> Create Form Legal Review
+                $slaLegalReview = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::UPLOAD_FINAL_DOCUMENT],
+                    TspAction::CREATE_FLR
+                );
+
+                // Akumulasi Actual SLA per dokumen
+                $actualSlaDocument = $slaSubmit
+                    + $slaRevision
+                    + $slaLegalReview;
+
+                $totalActualSlaPendingLegal += $actualSlaDocument;
+
+                if ($actualSlaDocument > 0) {
+                    $countActualPendingLegal++;
                 }
             }
 
@@ -165,7 +226,7 @@ class DashboardController extends Controller
             // 4. TOTAL ACTUAL SLA DAN ACHIEVEMENT
             // ========================================
 
-            $totalActualSla = $totalActualSlaStage2;
+            $totalActualSla = $totalActualSlaPendingLegal;
 
             $achSlaLegal = $totalActualSla > 0
                 ? round(($totalSlaStandard / $totalActualSla) * 100, 2)
@@ -224,11 +285,18 @@ class DashboardController extends Controller
     {
         try {
 
-            $userReview = TspRequestDocument::whereIn('substage_id', [4])
+            $userReview = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [3, 6, 9])
+                    ->orWhereIn('substage_id', [1, 3, 6])
+                    ->orWhereIn('status_id', [7, 8, 10, 11, 12]);
+            })
                 ->whereNull('deleted_at')
                 ->count();
 
-            $committeeReview = TspRequestDocument::whereIn('substage_id', [5])
+            $committeeReview = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [3, 6])
+                    ->orWhereIn('substage_id', [2, 5]);
+            })
                 ->whereNull('deleted_at')
                 ->count();
 
@@ -240,94 +308,167 @@ class DashboardController extends Controller
             // HITUNG SLA ACHIEVEMENT USER
             // 1. TOTAL SLA STANDARD
 
-            $subStage4 = TspRequestSubstage::find(4);
+            // $subStage4 = TspRequestSubstage::find(4);
+            $totalSlaStandard = 0;
 
             //DOKUMEN YANG SUDAH MELEWATI USER REVIEW
-            $DocumentsSubStage4 = TspRequestDocument::where(function ($query) {
-                $query->where('stage_id', '>=', 6)
-                    ->orWhere('substage_id', '>', 4);
+            $DocumentUserReview = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [3, 6, 9])
+                    ->orWhereIn('substage_id', [1, 3, 4, 6]);
             })
                 ->whereNull('deleted_at');
 
+
+
             // sla_hours
-            $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $DocumentsSubStage4->count();
+            foreach ($DocumentUserReview->get() as $document) {
+                $stageUserReview = TspRequestStage::find($document->stage_id);
+                $totalSlaStandard += ($stageUserReview->sla_hours ?? 0);
+            }
+            // sla_hours
+            // $totalSlaStandardSubStage4 = ($subStage4->sla_hours ?? 0) * $DocumentsSubStage4->count();
 
 
             // 2. AMBIL DATA HISTORY YANG SUDAH MELEWATI USER REVIEW
 
-            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage4->pluck('id')->toArray())
+            $histories = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentUserReview->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
                 ->get()
                 ->groupBy('request_document_id');
 
+            // ========================================
+            // 3. HITUNG ACTUAL SLA BERDASARKAN ACTION
+            // ========================================
 
+            $totalActualSlaUserReview = 0;
+            $countActualUserReview = 0;
 
+            // Helper untuk menghitung pasangan action
+            $calculateActionSla = function (
+                $histories,
+                $startActions,
+                $endActions
+            ) {
+                $totalSla = 0;
+                $pendingStarts = [];
 
-            $totalActualSlaUser = 0;
+                // Pastikan parameter selalu berbentuk array
+                $startActions = (array) $startActions;
+                $endActions = (array) $endActions;
 
-            foreach ($histories as $documentHistories) {
+                foreach ($histories as $history) {
 
-                // Ambil history Create Form Legal Review terakhir
-                $createFlr = $documentHistories
-                    ->where('action', TspAction::CREATE_FLR)
-                    ->last();
+                    // Simpan action awal
+                    if (in_array($history->action, $startActions, true)) {
+                        $pendingStarts[] = $history;
+                    }
 
-                if (!$createFlr) {
-                    continue;
+                    // Cari action akhir
+                    if (in_array($history->action, $endActions, true) && count($pendingStarts) > 0) {
+
+                        // Pasangkan dengan action awal yang paling dahulu
+                        $startHistory = array_shift($pendingStarts);
+
+                        $actualSla = Carbon::parse($startHistory->created_at)
+                            ->diffInSeconds(
+                                Carbon::parse($history->created_at)
+                            ) / 3600;
+
+                        $totalSla += $actualSla;
+                    }
                 }
 
-                // Ambil Verified FLR setelah Create FLR
-                $verifiedFlr = $documentHistories
-                    ->filter(function ($history) use ($createFlr) {
+                return $totalSla;
+            };
 
-                        return $history->action === TspAction::FLR_VERIFIED_USER
-                            && (
-                                $history->created_at > $createFlr->created_at
-                                || (
-                                    $history->created_at == $createFlr->created_at
-                                    && $history->id > $createFlr->id
-                                )
-                            );
-                    })
-                    ->first();
+            foreach ($histories as $documentId => $documentHistories) {
 
-                if (!$verifiedFlr) {
-                    continue;
+                // Pastikan history berurutan berdasarkan waktu
+                $documentHistories = $documentHistories
+                    ->sortBy([
+                        ['created_at', 'asc'],
+                        ['id', 'asc'],
+                    ])
+                    ->values();
+
+
+                // 1. Submit Legal Drafting -> Request to Revision LD by User/Verified LD by User
+                $slaSubmit = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::LD_SUBMIT],
+                    [
+                        TspAction::LD_REQUEST_REVISION_USER,
+                        TspAction::LD_VERIFIED_USER
+                    ]
+                );
+
+                // 2. Request to Revision LD by Committee -> Revisi LD by User
+                $slaRevision = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::LD_REQUEST_REVISION_COMMITTEE],
+                    [TspAction::LD_REVISION_BY_USER]
+                );
+
+                // 3. Create Form Legal Review -> Request to Revision FLR by User/Verified FLR by User
+                $slaRevision = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::CREATE_FLR],
+                    [TspAction::FLR_REQUEST_REVISION_USER, TspAction::FLR_VERIFIED_USER]
+                );
+
+                // 4. Request to Revision FLR by Committee -> Revisi Form Legal Review
+                $slaLegalReview = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::FLR_REQUEST_REVISION_COMMITTEE],
+                    [TspAction::FLR_REVISION]
+                );
+
+                // 5. Upload Customer Signed Document -> Confirm Document for Filing
+                $slaLegalReview = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::UPLOAD_CUSTOMER_SIGNED_DOCUMENT],
+                    [TspAction::CONFIRM_DOCUMENT_FILING]
+                );
+
+                // Akumulasi Actual SLA per dokumen
+                $actualSlaDocument = $slaSubmit
+                    + $slaRevision
+                    + $slaLegalReview;
+
+                $totalActualSlaUserReview += $actualSlaDocument;
+
+                if ($actualSlaDocument > 0) {
+                    $countActualUserReview++;
                 }
-
-                // Actual SLA = FLR Verified User - Create FLR
-                $actualSla = Carbon::parse($createFlr->created_at)
-                    ->diffInSeconds(
-                        Carbon::parse($verifiedFlr->created_at)
-                    ) / 3600;
-
-                $totalActualSlaUser += $actualSla;
             }
 
             // 5. HITUNG ACHIEVEMENT
-            $achSlaUser = $totalActualSlaUser > 0
-                ? round(($totalSlaStandardSubStage4 / $totalActualSlaUser) * 100, 2)
+            $achSlaUser = $totalActualSlaUserReview > 0
+                ? round(($totalSlaStandard / $totalActualSlaUserReview) * 100, 2)
                 : 0;
 
 
             // HITUNG SLA ACHIEVEMENT COMMITTEE
             // 1. TOTAL SLA STANDARD
 
-            $subStage5 = TspRequestSubstage::find(5);
+            // $subStage5 = TspRequestSubstage::find(5);
+            $totalSlaStandardCommittee = 0;
 
-            $DocumentsSubStage5 = TspRequestDocument::where(function ($query) {
-                $query->where('stage_id', '>', 6)
-                    ->orWhere('substage_id', 6);
+            $DocumentsCommitteeReview = TspRequestDocument::where(function ($query) {
+                $query->whereIn('stage_id', [3, 6])
+                    ->orWhereIn('substage_id', [2, 5]);
             })
                 ->whereNull('deleted_at');
 
             // sla_hours
-            $totalSlaStandardSubStage5 = ($subStage5->sla_hours ?? 0) * $DocumentsSubStage5->count();
-
+            foreach ($DocumentsCommitteeReview->get() as $document) {
+                $stageCommitteeReview = TspRequestStage::find($document->stage_id);
+                $totalSlaStandardCommittee += ($stageCommitteeReview->sla_hours ?? 0);
+            }
             // 2. AMBIL DATA HISTORY
-            $historiesComittee = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsSubStage5->pluck('id')->toArray())
+            $historiesComittee = TspRequestDocumentHistory::whereIn('request_document_id', $DocumentsCommitteeReview->pluck('id')->toArray())
                 ->whereNotNull('created_at')
                 ->orderBy('request_document_id')
                 ->orderBy('created_at')
@@ -335,49 +476,64 @@ class DashboardController extends Controller
                 ->groupBy('request_document_id');
 
             $totalActualSlaCommittee = 0;
+            $countActualCommittee = 0;
 
-            foreach ($historiesComittee as $documentHistories) {
+            foreach ($historiesComittee as $documentId => $documentHistories) {
 
-                // Ambil history Verified FLR User terakhir
-                $flrVerifiedUser = $documentHistories
-                    ->where('action', TspAction::FLR_VERIFIED_USER)
-                    ->last();
+                // Pastikan history berurutan berdasarkan waktu
+                $documentHistories = $documentHistories
+                    ->sortBy([
+                        ['created_at', 'asc'],
+                        ['id', 'asc'],
+                    ])
+                    ->values();
 
-                if (!$flrVerifiedUser) {
-                    continue;
+                // 1. Verified LD by User -> Request to Revision LD by Committee
+                $slaLDRequestRevisionCommittee = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::LD_VERIFIED_USER],
+                    [
+                        TspAction::LD_REQUEST_REVISION_COMMITTEE,
+                    ]
+                );
+
+                // 2. Revisi Legal Drafting -> Verified LD by Committee
+                $slaLDVerifiedCommittee = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::LD_REVISION_BY_ADMIN],
+                    [TspAction::LD_VERIFIED_COMMITTEE]
+                );
+
+                // 3. Verified FLR by User -> Request to Revision FLR by Committee/Verified FLR by Committee
+                $slaFLRRequestRevisionCommittee = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::FLR_VERIFIED_USER],
+                    [TspAction::FLR_REQUEST_REVISION_COMMITTEE, TspAction::FLR_VERIFIED_COMMITTEE]
+                );
+
+                // 4. Revisi Form Legal Review -> Verified FLR by Committee
+                $slaFLRVerifiedCommittee = $calculateActionSla(
+                    $documentHistories,
+                    [TspAction::FLR_REVISION],
+                    [TspAction::FLR_VERIFIED_COMMITTEE]
+                );
+
+
+                // Akumulasi Actual SLA per dokumen
+                $actualSlaDocumentCommittee = $slaLDRequestRevisionCommittee + $slaLDVerifiedCommittee + $slaFLRRequestRevisionCommittee + $slaFLRVerifiedCommittee;
+
+                $totalActualSlaCommittee += $actualSlaDocumentCommittee;
+
+                if ($actualSlaDocumentCommittee > 0) {
+                    $countActualCommittee++;
                 }
-
-                // Ambil Verified FLR Committee yang terakhir setelah Verified FLR User
-                $flrVerifiedCommittee = $documentHistories
-                    ->filter(function ($history) use ($flrVerifiedUser) {
-
-                        return $history->action === TspAction::FLR_VERIFIED_COMMITTEE
-                            && (
-                                $history->created_at > $flrVerifiedUser->created_at
-                                || (
-                                    $history->created_at == $flrVerifiedUser->created_at
-                                    && $history->id > $flrVerifiedUser->id
-                                )
-                            );
-                    })
-                    ->last();
-
-                if (!$flrVerifiedCommittee) {
-                    continue;
-                }
-
-                // Actual SLA = FLR Verified Committee - FLR Verified User
-                $actualSla = Carbon::parse($flrVerifiedUser->created_at)
-                    ->diffInSeconds(
-                        Carbon::parse($flrVerifiedCommittee->created_at)
-                    ) / 3600;
-
-                $totalActualSlaCommittee += $actualSla;
             }
+
+
 
             // 5. HITUNG ACHIEVEMENT
             $achSlaCommittee = $totalActualSlaCommittee > 0
-                ? round(($totalSlaStandardSubStage5 / $totalActualSlaCommittee) * 100, 2)
+                ? round(($totalSlaStandardCommittee / $totalActualSlaCommittee) * 100, 2)
                 : 0;
 
             // HITUNG SLA ACHIEVEMENT BOD

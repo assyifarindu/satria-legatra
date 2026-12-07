@@ -3205,7 +3205,8 @@ class RequestDocumentController extends Controller
             $requestDocumentExisting = TspRequestDocument::findOrFail($id);
             $requestDocument = TspRequestDocument::findOrFail($id);
             $afterCommitteReview = TspRequestDocumentHistory::where('request_document_id', $requestDocument->id)
-                ->where('action', 'Request to Revision LD by User After Committee Review')
+                // ->where('action', 'Request to Revision LD by User After Committee Review')
+                ->where('status_id', 11)
                 ->latest()
                 ->first();
 

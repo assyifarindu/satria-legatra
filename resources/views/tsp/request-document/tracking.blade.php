@@ -705,25 +705,25 @@
 
                                     <!-- Attachment -->
                                     ${fileUrl ? `
-                                                                                                                                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                                                                                                                                        <a href="${fileUrl}"
-                                                                                                                                        target="_blank"
-                                                                                                                                        rel="noopener noreferrer"
-                                                                                                                                        class="text-decoration-none">
+                                                                                                                                                        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                                                                                                                                            <a href="${fileUrl}"
+                                                                                                                                                            target="_blank"
+                                                                                                                                                            rel="noopener noreferrer"
+                                                                                                                                                            class="text-decoration-none">
 
-                                                                                                                                            <i class="mdi mdi-file-download-outline text-muted font-20"
-                                                                                                                                            title="Download"
-                                                                                                                                            tabindex="0"
-                                                                                                                                            data-plugin="tippy"
-                                                                                                                                            data-tippy-placement="top">
-                                                                                                                                            </i>
-                                                                                                                                        </a>
+                                                                                                                                                                <i class="mdi mdi-file-download-outline text-muted font-20"
+                                                                                                                                                                title="Download"
+                                                                                                                                                                tabindex="0"
+                                                                                                                                                                data-plugin="tippy"
+                                                                                                                                                                data-tippy-placement="top">
+                                                                                                                                                                </i>
+                                                                                                                                                            </a>
 
-                                                                                                                                        <div class="small text-muted mt-1 text-break">
-                                                                                                                                            ${fileName}
-                                                                                                                                        </div>
-                                                                                                                                    </div>
-                                                                                                                                ` : ''}
+                                                                                                                                                            <div class="small text-muted mt-1 text-break">
+                                                                                                                                                                ${fileName}
+                                                                                                                                                            </div>
+                                                                                                                                                        </div>
+                                                                                                                                                    ` : ''}
 
                                 </div>
                             </div>
@@ -861,6 +861,16 @@
                     sortedFiles.forEach(function(file) {
                         // Hapus timestamp sebelum ekstensi file
                         const fileName = (file.name ?? '-').replace(/-\d+(?=\.[^.]+$)/, '');
+                        const date = file.created_at ? new Date(file.created_at).toLocaleString(
+                            'en-GB', {
+                                day: '2-digit',
+                                month: 'long',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }) : 'N/A';
 
                         let documentType = file.document_type ?? '-';
 
@@ -875,6 +885,7 @@
 
                         filesHtml += `
                             <div class="border p-3 mb-3 rounded">
+                                
 
                                 <div class="float-end">
                                     <a href="{{ url('/tsp/download-request-document-file') }}/${file.id}"
@@ -888,6 +899,9 @@
                                 </div>
 
                                 <div class="form-check">
+                                    <div class="text-muted small mb-1">
+                                        ${date}
+                                    </div>
 
                                     <label class="form-check-label font-16 fw-bold">
 
@@ -1016,37 +1030,37 @@
                             </div>
 
                             ${([3, 6].includes(Number(stageId)) && [1, 2, 4, 5].includes(Number(selectedSubstageId ?? data.substage_id))) ? `
-                                                        <hr class="my-3">
-                                                        <!-- COMMITTEE INFORMATION -->
-                                                        <div class="row">
-                                                            <div class="col-md-12">
-                                                                <h6 class="mb-3">Committee Information</h6>
+                                                                            <hr class="my-3">
+                                                                            <!-- COMMITTEE INFORMATION -->
+                                                                            <div class="row">
+                                                                                <div class="col-md-12">
+                                                                                    <h6 class="mb-3">Committee Information</h6>
 
-                                                                <style>
-                                                                    #request-document-detail .list-unstyled {
-                                                                        padding-left: 1.25rem !important;
-                                                                    }
+                                                                                    <style>
+                                                                                        #request-document-detail .list-unstyled {
+                                                                                            padding-left: 1.25rem !important;
+                                                                                        }
 
-                                                                    #request-document-detail .list-unstyled li {
-                                                                        list-style-type: disc !important;
-                                                                        margin-bottom: 4px;
-                                                                    }
-                                                                </style>
+                                                                                        #request-document-detail .list-unstyled li {
+                                                                                            list-style-type: disc !important;
+                                                                                            margin-bottom: 4px;
+                                                                                        }
+                                                                                    </style>
 
-                                                                ${committees.length > 0 ? `
+                                                                                    ${committees.length > 0 ? `
                                             <ul class="list-unstyled mb-0">
                                                 ${committees.map(committee => `
-                                                                            <li>${committee.committee_name ?? '-'}</li>
-                                                                        `).join('')}
+                                                                                                <li>${committee.committee_name ?? '-'}</li>
+                                                                                            `).join('')}
                                             </ul>
                                         ` : `
                                             <div class="text-muted small">
                                                 No committee information available.
                                             </div>
                                         `}
-                                                            </div>
-                                                        </div>
-                                                    ` : ''}
+                                                                                </div>
+                                                                            </div>
+                                                                        ` : ''}
                     </div>
                 </div>
 
