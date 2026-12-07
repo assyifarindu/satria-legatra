@@ -36,10 +36,13 @@
 
 
                 /*Achievement SLA Legal*/
+                const legalSla = Math.min(
+                    100,
+                    Number(data.ach_sla_legal ?? 0) || 0
+                );
 
                 $('#ach-sla-legal-value')
-                    .text(`${data.ach_sla_legal ?? 0}%`);
-
+                    .text(`${legalSla}%`);
 
                 /*Aging Due Date Agreement*/
 
