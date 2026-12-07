@@ -1293,7 +1293,7 @@ class RequestDocumentController extends Controller
 
             $requestDocument = TspRequestDocument::create([
                 'ticket_number' => $ticket_number,
-                'stage_id' => 1,
+                'stage_id' => $action === 'draft' ? 1 : 2,
                 'status_id' => $action === 'draft' ? 1 : 2,
                 'title' => $validated['title'],
                 'contract_type' => $validated['contract_type'] ?? null,
@@ -1783,7 +1783,7 @@ class RequestDocumentController extends Controller
             /* UPDATE REQUEST DOCUMENT */
 
             $requestDocument->update([
-                'stage_id' => 1,
+                'stage_id' => $action === 'draft' ? 1 : 2,
                 'status_id' => $action === 'draft' ? 1 : 2,
 
                 'title' => $validated['title'],
@@ -3035,6 +3035,7 @@ class RequestDocumentController extends Controller
                 'status_id' => $requestDocument->status_id,
                 'action' => TspAction::LD_REQUEST_REVISION_USER,
                 'action_by' => Auth::id(),
+                'created_by' => Auth::id(),
                 'assigned_to' => getAdminLegalTSP()->first()->id ?? null,
             ]);
 
