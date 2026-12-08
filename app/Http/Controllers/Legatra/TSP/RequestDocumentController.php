@@ -1517,8 +1517,6 @@ class RequestDocumentController extends Controller
                 ->route('tsp.request-document')
                 ->with('success', $action === 'draft' ? 'Request document berhasil disimpan sebagai draft.' : 'Request document berhasil disubmit.');
         } catch (\Throwable $e) {
-            dd($e);
-
             $db->rollBack();
 
             report($e);
@@ -1562,7 +1560,6 @@ class RequestDocumentController extends Controller
                 )
             );
         } catch (\Throwable $e) {
-            dd($e);
             return redirect()->route('tsp.request-document')
                 ->with('error', 'Data Request Document tidak ditemukan.');
         }
@@ -2142,7 +2139,6 @@ class RequestDocumentController extends Controller
                         : 'Request Document berhasil diperbarui dan disubmit.'
                 );
         } catch (\Throwable $e) {
-            dd($e);
             $db->rollBack();
 
             return back()
@@ -4127,7 +4123,6 @@ class RequestDocumentController extends Controller
                     'Request Document berhasil diperbarui dan disubmit.'
                 );
         } catch (\Throwable $e) {
-            dd($e);
             $db->rollBack();
 
             return back()
@@ -4898,9 +4893,10 @@ class RequestDocumentController extends Controller
         try {
             $validated = $request->validate([
                 'date' => ['required', 'date'],
-                'department' => ['required', 'string', 'max:255'],
+                'department_id' => ['required', 'string', 'max:255'],
                 'document_objective' => ['required', 'string', 'max:255'],
-                'period_time' => ['required', 'string', 'max:255'],
+                'start_date' => ['required', 'date'],
+                'end_date' => ['required', 'date'],
                 'incoterm' => ['required', 'string', 'max:255'],
                 'work_location' => ['required', 'string', 'max:255'],
                 'delivery_location' => ['required', 'string', 'max:255'],
@@ -4926,9 +4922,10 @@ class RequestDocumentController extends Controller
             /*INSERT FORM LEGAL REVIEW*/
             TspFormLegalReview::where('request_document_id', $requestDocument->id)->update([
                 'date' => $validated['date'],
-                'department' => $validated['department'],
+                'department_id' => $validated['department_id'],
                 'document_objective' => $validated['document_objective'],
-                'period_time' => $validated['period_time'],
+                'start_date' => $validated['start_date'],
+                'end_date' => $validated['end_date'],
                 'incoterm' => $validated['incoterm'],
                 'work_location' => $validated['work_location'],
                 'delivery_location' => $validated['delivery_location'],
@@ -5002,12 +4999,11 @@ class RequestDocumentController extends Controller
                     'Form Legal Review berhasil direvisi.'
                 );
         } catch (ValidationException $e) {
-
+            $db->rollBack();
             return back()
                 ->withErrors($e->errors())
                 ->withInput();
         } catch (\Throwable $e) {
-
             $db->rollBack();
 
             return response()->json([
