@@ -3925,82 +3925,86 @@ class RequestDocumentController extends Controller
 
             /*UPDATE DRAFT CONTRACT*/
 
-            // if ($request->hasFile('draft_contract')) {
+            if ($request->hasFile('draft_contract')) {
 
-            $file = $request->file('draft_contract');
+                $file = $request->file('draft_contract');
 
-            $name = pathinfo(
-                $file->getClientOriginalName(),
-                PATHINFO_FILENAME
-            );
+                $name = pathinfo(
+                    $file->getClientOriginalName(),
+                    PATHINFO_FILENAME
+                );
 
-            $fileName = $name
-                . '-'
-                . time()
-                . '.'
-                . $file->getClientOriginalExtension();
+                $fileName = $name
+                    . '-'
+                    . time()
+                    . '.'
+                    . $file->getClientOriginalExtension();
 
-            $file->move(
-                public_path('upload/request_document'),
-                $fileName
-            );
+                $file->move(
+                    public_path('upload/request_document'),
+                    $fileName
+                );
 
-            $filePath =
-                'upload/request_document/' . $fileName;
-
-
-            // $existingFile = TspRequestDocumentFile::where(
-            //     'request_document_id',
-            //     $requestDocument->id
-            // )
-            //     ->where(
-            //         'document_type',
-            //         'Draft Contract User'
-            //     )
-            //     ->first();
+                $filePath =
+                    'upload/request_document/' . $fileName;
 
 
-            // if ($existingFile) {
-
-            //     /*Hapus file lama jika ada*/
-
-            //     if (
-            //         $existingFile->file_path &&
-            //         file_exists(
-            //             public_path($existingFile->file_path)
-            //         )
-            //     ) {
-            //         unlink(
-            //             public_path(
-            //                 $existingFile->file_path
-            //             )
-            //         );
-            //     }
+                // $existingFile = TspRequestDocumentFile::where(
+                //     'request_document_id',
+                //     $requestDocument->id
+                // )
+                //     ->where(
+                //         'document_type',
+                //         'Draft Contract User'
+                //     )
+                //     ->first();
 
 
-            //     $existingFile->update([
-            //         'name' => $fileName,
+                // if ($existingFile) {
 
-            //         'file_path' =>
-            //         $filePath,
-            //     ]);
-            // } else {
+                //     /*Hapus file lama jika ada*/
 
-            TspRequestDocumentFile::create([
-                'request_document_id' =>
-                $requestDocument->id,
+                //     if (
+                //         $existingFile->file_path &&
+                //         file_exists(
+                //             public_path($existingFile->file_path)
+                //         )
+                //     ) {
+                //         unlink(
+                //             public_path(
+                //                 $existingFile->file_path
+                //             )
+                //         );
+                //     }
 
-                'name' => $fileName,
 
-                'document_type' =>
-                'Draft Contract User',
+                //     $existingFile->update([
+                //         'name' => $fileName,
 
-                'file_path' =>
-                $filePath,
-                'created_by' => Auth::id(),
-            ]);
-            //     }
-            // }
+                //         'file_path' =>
+                //         $filePath,
+                //     ]);
+                // }
+                // else {
+
+                TspRequestDocumentFile::create([
+                    'request_document_id' =>
+                    $requestDocument->id,
+
+                    'name' => $fileName,
+
+                    'document_type' =>
+                    'Draft Contract User',
+
+                    'file_path' =>
+                    $filePath,
+                    'created_by' => Auth::id(),
+                ]);
+                // }
+            }
+
+
+
 
 
             /*UPDATE QUOTATION*/
