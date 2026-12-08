@@ -291,7 +291,7 @@
                                                         getRoles(Auth::user()->id) === 'Admin Legal TSP')
                                                     <div class="col-sm-6">
                                                         <div class="text-sm-end mt-2 mt-sm-0">
-                                                            <a href="{{ route('tsp.request-document.legal-drafting.show-revision', $requestDocument->id) }}"
+                                                            <a href="{{ route('tsp.request-document.form-legal-review.show-revision-form-legal-review', $requestDocument->id) }}"
                                                                 class="btn btn-warning">
                                                                 <i class="mdi mdi-file-edit-outline me-1"></i> Revise</a>
                                                         </div>
@@ -2131,7 +2131,7 @@
 
                 const id = $(this).data('id');
                 const url =
-                    "{{ url('tsp/request-document/form-legal-review/request-to-revision-by-user') }}/" +
+                    "{{ url('tsp/request-document/form-legal-review/show-request-to-revision-by-user') }}/" +
                     id;
 
                 $.ajax({

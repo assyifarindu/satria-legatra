@@ -136,8 +136,7 @@
                                             </label>
 
                                             <textarea name="document_objective" id="document_objective"
-                                                value="{{ $flr->document_objective ?? old('document_objective') }}"
-                                                class="form-control @error('document_objective') is-invalid @enderror" placeholder="Document Objective">{{ old('document_objective') }}</textarea>
+                                                class="form-control @error('document_objective') is-invalid @enderror" placeholder="Document Objective">{{ $flr->document_objective ?? old('document_objective') }}</textarea>
 
                                             @error('document_objective')
                                                 <div class="invalid-feedback">
@@ -163,25 +162,22 @@
                                         </div>
 
                                         <div>
-                                            <label for="department" class="fw-bold d-block">
+                                            <label for="department_id" class="fw-bold d-block">
                                                 Department
                                             </label>
 
-                                            <select name="department"
-                                                class="form-select @error('department') is-invalid @enderror">
+                                            <select name="department_id"
+                                                class="form-select @error('department_id') is-invalid @enderror">
                                                 <option value="">Select Department</option>
                                                 @foreach ($department as $item)
-                                                    <option value="{{ $item['name'] }}"
-                                                        {{ ($flr->department ?? old('department')) == $item['name'] ? 'selected' : '' }}>
+                                                    <option value="{{ $item['id'] }}"
+                                                        {{ ($flr->department_id ?? old('department_id')) == $item['id'] ? 'selected' : '' }}>
                                                         {{ $item['name'] }}
                                                     </option>
                                                 @endforeach
                                             </select>
-                                            {{-- <input type="text" name="department" id="department" value="{{ old('department') }}"
-                                                class="form-control d-none @error('department') is-invalid @enderror"
-                                                placeholder="Department" readonly> --}}
 
-                                            @error('department')
+                                            @error('department_id')
                                                 <div class="invalid-feedback">
                                                     {{ $message }}
                                                 </div>
@@ -447,8 +443,8 @@
                                                 Penalty
                                             </label>
 
-                                            <textarea name="penalty" id="penalty" value="{{ $flr->penalty ?? old('penalty') }}"
-                                                class="form-control @error('penalty') is-invalid @enderror" placeholder="Penalty">{{ old('penalty') }}</textarea>
+                                            <textarea name="penalty" id="penalty" 
+                                                class="form-control @error('penalty') is-invalid @enderror" placeholder="Penalty">{{ $flr->penalty ?? old('penalty') }}</textarea>
 
                                             @error('penalty')
                                                 <div class="invalid-feedback">
@@ -462,8 +458,8 @@
                                                 Insurance
                                             </label>
 
-                                            <textarea name="insurance" id="insurance" value="{{ $flr->insurance ?? old('insurance') }}"
-                                                class="form-control @error('insurance') is-invalid @enderror" placeholder="Insurance">{{ old('insurance') }}</textarea>
+                                            <textarea name="insurance" id="insurance" 
+                                                class="form-control @error('insurance') is-invalid @enderror" placeholder="Insurance">{{ $flr->insurance ?? old('insurance') }}</textarea>
                                             @error('insurance')
                                                 <div class="invalid-feedback">
                                                     {{ $message }}
@@ -476,8 +472,8 @@
                                                 SLA
                                             </label>
 
-                                            <textarea name="sla" id="sla" value="{{ $flr->sla ?? old('sla') }}"
-                                                class="form-control @error('sla') is-invalid @enderror" placeholder="SLA">{{ old('sla') }}</textarea>
+                                            <textarea name="sla" id="sla" 
+                                                class="form-control @error('sla') is-invalid @enderror" placeholder="SLA">{{ $flr->sla ?? old('sla') }}</textarea>
 
                                             @error('sla')
                                                 <div class="invalid-feedback">
