@@ -3506,6 +3506,7 @@ class RequestDocumentController extends Controller
                 'substage_id' => $requestDocumentExisting->substage_id ?? null,
                 'status_id' => $requestDocument->status_id,
                 'action' => TspAction::LD_REQUEST_REVISION_COMMITTEE,
+                'created_by' => Auth::id(),
                 'action_by' => Auth::id(),
                 'assigned_to' => $requestDocument->requester_id,
             ]);
