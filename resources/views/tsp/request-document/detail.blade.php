@@ -439,14 +439,50 @@
                 // RENDER FILES
 
                 if (data.files && data.files.length > 0) {
+                    const sortedFiles = [...data.files].sort(function(a, b) {
+                        const isDraftA = a.document_type === 'Draft Contract User';
+                        const isDraftB = b.document_type === 'Draft Contract User';
 
-                    data.files.forEach(function(file) {
+                        if (isDraftA && !isDraftB) return -1;
+                        if (!isDraftA && isDraftB) return 1;
+
+                        if (isDraftA && isDraftB) {
+                            return new Date(a.created_at) - new Date(b.created_at);
+                        }
+
+                        return 0;
+                    });
+
+                    let draftContractIndex = 0;
+
+                    sortedFiles.forEach(function(file) {
 
                         // Hapus timestamp sebelum ekstensi file
                         const fileName = (file.name ?? '-').replace(
                             /-\d+(?=\.[^.]+$)/,
                             ''
                         );
+
+                        const date = file.created_at ? new Date(file.created_at).toLocaleString(
+                            'en-GB', {
+                                day: '2-digit',
+                                month: 'long',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }) : 'N/A';
+
+                        let documentType = file.document_type ?? '-';
+
+                        if (file.document_type === 'Draft Contract User') {
+                            if (draftContractIndex > 0) {
+                                documentType += ` Revision ${draftContractIndex}`;
+                            }
+
+                            draftContractIndex++;
+                        }
 
                         filesHtml += `
                             <div class="border p-3 mb-3 rounded">
@@ -463,6 +499,9 @@
                                 </div>
 
                                 <div class="form-check">
+                                    <div class="text-muted small mb-1">
+                                        ${date}
+                                    </div>
 
                                     <label class="form-check-label font-16 fw-bold">
 
@@ -478,7 +517,7 @@
                                     </label>
 
                                     <div class="text-muted small mt-1">
-                                        ${file.document_type ?? '-'}
+                                        ${documentType ?? '-'}
                                     </div>
 
                                 </div>

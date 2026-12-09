@@ -218,21 +218,21 @@
             //             currentStage < stage.id;
 
             //         html += `
-            //             <a
-            //                 href="javascript:void(0)"
-            //                 class="nav-link mt-2 py-2 stage-navigation
-            //                     ${isCurrentStage ? 'active show' : ''}
-            //                     ${isDisabled ? 'disabled' : ''}
-            //                 "
-            //                 id="${stage.target}-tab"
-            //                 data-stage-id="${stage.id}"
-            //                 data-stage-name="${stage.name}"
-            //                 role="tab"
-            //                 aria-selected="${isCurrentStage ? 'true' : 'false'}"
-            //             >
-            //                 ${stage.name}
-            //             </a>
-            //         `;
+        //             <a
+        //                 href="javascript:void(0)"
+        //                 class="nav-link mt-2 py-2 stage-navigation
+        //                     ${isCurrentStage ? 'active show' : ''}
+        //                     ${isDisabled ? 'disabled' : ''}
+        //                 "
+        //                 id="${stage.target}-tab"
+        //                 data-stage-id="${stage.id}"
+        //                 data-stage-name="${stage.name}"
+        //                 role="tab"
+        //                 aria-selected="${isCurrentStage ? 'true' : 'false'}"
+        //             >
+        //                 ${stage.name}
+        //             </a>
+        //         `;
 
 
             //         /* RENDER SUBSTAGE */
@@ -240,15 +240,15 @@
             //         if (stage.substages) {
 
             //             html += `
-            //                 <div 
-            //                     class="substage-container d-flex flex-column align-items-center"
-            //                     style="
-            //                         padding: 6px 0;
-            //                         margin: 0;
-            //                         gap: 5px;
-            //                     "
-            //                 >
-            //             `;
+        //                 <div 
+        //                     class="substage-container d-flex flex-column align-items-center"
+        //                     style="
+        //                         padding: 6px 0;
+        //                         margin: 0;
+        //                         gap: 5px;
+        //                     "
+        //                 >
+        //             `;
 
             //             stage.substages.forEach(function(substage) {
 
@@ -271,36 +271,36 @@
             //                     );
 
             //                 html += `
-            //                     <a
-            //                         href="javascript:void(0)"
-            //                         class="nav-link substage-navigation
-            //                             ${isActiveSubstage ? 'active show' : ''}
-            //                             ${isDisabledSubstage ? 'disabled' : ''}
-            //                             ${isCompletedSubstage ? 'text-success' : ''}
-            //                         "
-            //                         id="${stage.target}-substage-${substage.id}-tab"
+        //                     <a
+        //                         href="javascript:void(0)"
+        //                         class="nav-link substage-navigation
+        //                             ${isActiveSubstage ? 'active show' : ''}
+        //                             ${isDisabledSubstage ? 'disabled' : ''}
+        //                             ${isCompletedSubstage ? 'text-success' : ''}
+        //                         "
+        //                         id="${stage.target}-substage-${substage.id}-tab"
 
-            //                         data-stage-id="${stage.id}"
-            //                         data-stage-name="${stage.name}"
-            //                         data-substage-id="${substage.id}"
-            //                         data-substage-name="${substage.name}"
+        //                         data-stage-id="${stage.id}"
+        //                         data-stage-name="${stage.name}"
+        //                         data-substage-id="${substage.id}"
+        //                         data-substage-name="${substage.name}"
 
-            //                         role="tab"
+        //                         role="tab"
 
-            //                         style="
-            //                             width: 95%;
-            //                             margin: 0;
-            //                             padding: 8px 10px;
-            //                         "
-            //                     >
-            //                         ${substage.sequence}. ${substage.name}
-            //                     </a>
-            //                 `;
+        //                         style="
+        //                             width: 95%;
+        //                             margin: 0;
+        //                             padding: 8px 10px;
+        //                         "
+        //                     >
+        //                         ${substage.sequence}. ${substage.name}
+        //                     </a>
+        //                 `;
             //             });
 
             //             html += `
-            //                 </div>
-            //             `;
+        //                 </div>
+        //             `;
             //         }
 
 
@@ -311,20 +311,20 @@
             //                 currentStage > stage.id;
 
             //             html += `
-            //                 <div
-            //                     class="d-flex justify-content-center align-items-center"
-            //                     style="
-            //                         height: 28px;
-            //                         margin: 0;
-            //                         padding: 0;
-            //                     "
-            //                 >
-            //                     <i
-            //                         class="fas fa-arrow-circle-down
-            //                         ${isCompleted ? 'text-primary' : ''}"
-            //                     ></i>
-            //                 </div>
-            //             `;
+        //                 <div
+        //                     class="d-flex justify-content-center align-items-center"
+        //                     style="
+        //                         height: 28px;
+        //                         margin: 0;
+        //                         padding: 0;
+        //                     "
+        //                 >
+        //                     <i
+        //                         class="fas fa-arrow-circle-down
+        //                         ${isCompleted ? 'text-primary' : ''}"
+        //                     ></i>
+        //                 </div>
+        //             `;
             //         }
 
             //     });
@@ -438,14 +438,49 @@
                 // RENDER FILES
 
                 if (data.files && data.files.length > 0) {
+                    const sortedFiles = [...data.files].sort(function(a, b) {
+                        const isDraftA = a.document_type === 'Draft Contract User';
+                        const isDraftB = b.document_type === 'Draft Contract User';
 
-                    data.files.forEach(function(file) {
+                        if (isDraftA && !isDraftB) return -1;
+                        if (!isDraftA && isDraftB) return 1;
+
+                        if (isDraftA && isDraftB) {
+                            return new Date(a.created_at) - new Date(b.created_at);
+                        }
+
+                        return 0;
+                    });
+
+                    let draftContractIndex = 0;
+
+                    sortedFiles.forEach(function(file) {
 
                         // Hapus timestamp sebelum ekstensi file
                         const fileName = (file.name ?? '-').replace(
                             /-\d+(?=\.[^.]+$)/,
                             ''
                         );
+                        const date = file.created_at ? new Date(file.created_at).toLocaleString(
+                            'en-GB', {
+                                day: '2-digit',
+                                month: 'long',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }) : 'N/A';
+
+                        let documentType = file.document_type ?? '-';
+
+                        if (file.document_type === 'Draft Contract User') {
+                            if (draftContractIndex > 0) {
+                                documentType += ` Revision ${draftContractIndex}`;
+                            }
+
+                            draftContractIndex++;
+                        }
 
                         filesHtml += `
                             <div class="border p-3 mb-3 rounded">
@@ -462,6 +497,9 @@
                                 </div>
 
                                 <div class="form-check">
+                                    <div class="text-muted small mb-1">
+                                        ${date}
+                                    </div>
 
                                     <label class="form-check-label font-16 fw-bold">
 
@@ -477,7 +515,7 @@
                                     </label>
 
                                     <div class="text-muted small mt-1">
-                                        ${file.document_type ?? '-'}
+                                        ${documentType?? '-'}
                                     </div>
 
                                 </div>
