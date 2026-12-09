@@ -932,6 +932,26 @@ function sendEmailNegotiation($data)
     }
 }
 
+function sendEmailToRequester($data)
+{
+    try {
+        $user = User::where('id', $data['created_by'])->first();
+
+        $details = [
+            'type' => $data['type'],
+            'id' => $data['id'],
+            'title' => $data['title'],
+            'body' => 'From Legatra',
+        ];
+
+
+
+        Mail::to($user->email_sf)->send(new \App\Mail\LegalDrafting\EmailDraftingToRequester($details));
+    } catch (\Exception $e) {
+        Log::error("Gagal mengirim email ke {$user->email_sf}: " . $e->getMessage());
+    }
+}
+
 function sendReminder($email, $details)
 {
     try {

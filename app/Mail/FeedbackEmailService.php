@@ -30,8 +30,8 @@ class FeedbackEmailService extends Mailable
     public function build()
     {
         // dd($this->details);
-        return $this->subject('Feedback Documnet')
+        return $this->subject('Feedback Document')
             ->view('email.email_feedback_to_legal');
-            // ->with('details', $this->details);
+        // ->with('details', $this->details);
     }
 }

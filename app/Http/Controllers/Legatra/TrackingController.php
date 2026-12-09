@@ -57,41 +57,40 @@ class TrackingController extends Controller
                 $id_user = Auth::user()->id;
                 $user = User::findOrFail($id_user);
                 $company = $user->companyid;
-                
-               
+
+
 
                 $filter = '';
 
                 if (isset($request->filter)) {
                     if ($request->filter == 'progress') {
                         $tracking = RequestDocument::join('satria.users', 'request_documents.created_by', '=', 'satria.users.id')
-                        ->where('type', 'Contract')->where('status', '!=', 7)->where('is_cancel', false)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
-                        ->select('request_documents.*')->get();
-                        
+                            ->where('type', 'Contract')->where('status', '!=', 7)->where('is_cancel', false)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
+                            ->select('request_documents.*')->get();
                     } elseif ($request->filter == 'filing') {
                         $tracking = RequestDocument::join('satria.users', 'request_documents.created_by', '=', 'satria.users.id')
-                        ->where('type', 'Contract')->where('status', 7)->where('is_cancel', false)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
-                        ->select('request_documents.*')->get();
+                            ->where('type', 'Contract')->where('status', 7)->where('is_cancel', false)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
+                            ->select('request_documents.*')->get();
                     } elseif ($request->filter == 'cancel') {
                         $tracking = RequestDocument::join('satria.users', 'request_documents.created_by', '=', 'satria.users.id')
-                        ->where('type', 'Contract')->where('is_cancel', true)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
-                        ->select('request_documents.*')->get();
+                            ->where('type', 'Contract')->where('is_cancel', true)->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
+                            ->select('request_documents.*')->get();
                     } else {
                         $tracking = RequestDocument::join('satria.users', 'request_documents.created_by', '=', 'satria.users.id')
-                        ->where('type', 'Contract')->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
-                        ->select('request_documents.*')->get();
+                            ->where('type', 'Contract')->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
+                            ->select('request_documents.*')->get();
                     }
 
                     $filter = $request->filter;
                 } else {
                     $tracking = RequestDocument::join('satria.users', 'request_documents.created_by', '=', 'satria.users.id')
-                    ->where('type', 'Contract')->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
-                    ->select('request_documents.*')->get();
+                        ->where('type', 'Contract')->where('satria.users.companyid', $company)->orderBy('request_documents.created_at', 'desc')
+                        ->select('request_documents.*')->get();
                     $filter = 'all';
 
                     // dd($tracking);
                 }
-              
+
 
 
                 $data = [
@@ -123,7 +122,7 @@ class TrackingController extends Controller
         try {
             $id_user = Auth::user()->id;
             $user = User::findOrFail($id_user);
-            $company = Company::where('company_id',$user->companyid)->first();
+            $company = Company::where('company_id', $user->companyid)->first();
 
             $data = array(
                 'pic' => Pic::where('company_id', $company->id)->get(),
@@ -169,6 +168,7 @@ class TrackingController extends Controller
 
             $insert = RequestDocument::create($data);
 
+
             Alert::success('Data Saved Successfully', 'Success Message');
             return redirect()->route('tracking.index');
         } catch (Exception $e) {
@@ -194,7 +194,7 @@ class TrackingController extends Controller
                 'document' => UploadDocument::where('request_document_id', $id['0'])->get(),
                 'expired' => TableAlert::get()
             );
-            
+
 
             clickedNotification(Auth::user()->id, $id['0'], 'Request Contract/Letter');
             clickedNotification(Auth::user()->id, $id['0'], 'Draft Approved');
@@ -310,12 +310,12 @@ class TrackingController extends Controller
         try {
             $id = Hashids::decode($id);
             $request_doc = RequestDocument::findOrFail($id['0']);
-         
+
 
             $id_user = Auth::user()->id;
             $user = User::findOrFail($id_user);
             $companyid = $user->companyid;
-          
+
 
 
 
@@ -348,11 +348,11 @@ class TrackingController extends Controller
                 );
             }
 
-            
 
-          
 
-        
+
+
+
 
 
             return view('main.tracking.create-draft')->with('data', $data);
@@ -369,7 +369,7 @@ class TrackingController extends Controller
         try {
             $id = $request->id;
 
-           
+
 
             // category check
             $request_document = RequestDocument::findOrFail($id);
@@ -871,14 +871,14 @@ class TrackingController extends Controller
             $id = Hashids::decode($id);
 
             // $pdp = $request->is_pdp;
-         
+
             // $expired = $request->expired_date;       
 
             $request_document = RequestDocument::findOrFail($id['0']);
             $request_document->status = 2;
             // $request_document->is_pdp = $pdp;
-            $request_document->update();            
-            
+            $request_document->update();
+
 
             //Expired Document
             // if($expired !== null){
@@ -886,11 +886,11 @@ class TrackingController extends Controller
             //     $duration = $alert->duration;
             //     $expired_date = Carbon::now()->addDays($duration);  
             //     $expired_date_format = Carbon::now()->addDays($duration)->format('Y-m-d');
-            
+
             //     Document::where('request_document_id', $id)->update(['expired_date' => $expired_date_format]);
             // }
 
-       
+
 
             // Acitivity
             $dataActivity = array(
@@ -908,6 +908,8 @@ class TrackingController extends Controller
             } else {
                 addNotification($request_document->created_by, 'request-document.show', 'Legal has created draft', $request_document->id);
             }
+
+            sendEmailToRequester($request_document);
 
             Alert::success('Data Update Successfully', 'Success Message');
             return redirect()->route('tracking.show', Hashids::encode($id['0']));
@@ -2054,7 +2056,7 @@ class TrackingController extends Controller
 
         $request_document = RequestDocument::findOrFail($request->id);
         $request_document->status = 6;
-        $request_document->update(); 
+        $request_document->update();
 
         // Acitivity
         $dataActivity = array(
@@ -2087,12 +2089,12 @@ class TrackingController extends Controller
             // Untuk perusahaan lain tetap dari awal tahun
             $reset_start_date = $year . "-01-01";
         }
-        
+
         $reset_end_date = $year . "-12-31";
 
         $get_seq_temp = Document::whereBetween('created_at', [$reset_start_date, $reset_end_date])->where('category', 1)->where('status', 1)
-        ->where('company', $document->company)
-        ->count();
+            ->where('company', $document->company)
+            ->count();
         $get_sequence = $get_seq_temp + 1;
 
         // Pembuatan nomor kontrak versi lama
@@ -2135,7 +2137,7 @@ class TrackingController extends Controller
         // $document->status = 1;
         // $document->update();
         // $document->save();
-        
+
         // Pembuatan nomor kontrak versi baru
         // Cek dan increment jika nomor sudah ada
         do {
@@ -2180,8 +2182,7 @@ class TrackingController extends Controller
             if ($exists) {
                 $get_sequence++; // Naikkan nomor dan cek lagi
             }
-
-        } while ($exists); 
+        } while ($exists);
 
         $document->update([
             'is_negotiation' => false,
