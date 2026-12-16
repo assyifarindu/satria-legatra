@@ -24,7 +24,7 @@ class MonitoringController extends Controller
             return $next($request);
         });
     }
-    
+
     /**
      * Display a listing of active contracts.
      */
@@ -105,6 +105,7 @@ class MonitoringController extends Controller
                     'satria_legatra.tsp_documents.document_number',
                     'satria_legatra.tsp_document_customers.name as customer_name',
                     'satria_legatra.tsp_documents.title',
+                    'satria_legatra.tsp_documents.contract_type',
                     'satria_legatra.tsp_documents.date as document_date',
                     'satria_legatra.tsp_documents.start_date',
                     'satria_legatra.tsp_documents.end_date',
@@ -127,6 +128,7 @@ class MonitoringController extends Controller
                     $q->where('satria_legatra.tsp_documents.document_number', 'like', '%' . $searchValue . '%')
                         ->orWhere('satria_legatra.tsp_document_customers.name', 'like', '%' . $searchValue . '%')
                         ->orWhere('satria_legatra.tsp_documents.title', 'like', '%' . $searchValue . '%')
+                        ->orWhere('satria_legatra.tsp_documents.contract_type', 'like', '%' . $searchValue . '%')
                         ->orWhere('satria_legatra.tsp_documents.date', 'like', '%' . $searchValue . '%')
                         ->orWhere('satria_legatra.tsp_documents.start_date', 'like', '%' . $searchValue . '%')
                         ->orWhere('satria_legatra.tsp_documents.end_date', 'like', '%' . $searchValue . '%')
@@ -152,6 +154,7 @@ class MonitoringController extends Controller
                     'document_number' => $item->document_number ?? '-',
                     'customer_name' => $item->customer_name ?? '-',
                     'title' => $item->title ?? '-',
+                    'contract_type' => $item->contract_type ?? '-',
                     'document_date' => $item->document_date ?? '-',
                     'start_date' => $item->start_date ?? '-',
                     'end_date' => $item->end_date ?? '-',

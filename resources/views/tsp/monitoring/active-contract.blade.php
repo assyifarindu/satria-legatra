@@ -36,6 +36,7 @@
                                         <th>Document Number Agreement</th>
                                         <th>Customer Name</th>
                                         <th>Title</th>
+                                        <th>Contract Type</th>
                                         <th>Document Date</th>
                                         <th>Start Date</th>
                                         <th>Finish Date</th>
@@ -82,6 +83,10 @@
                     {
                         data: 'title',
                         name: 'title'
+                    },
+                    {
+                        data: 'contract_type',
+                        name: 'contract_type'
                     },
                     {
                         data: 'document_date',

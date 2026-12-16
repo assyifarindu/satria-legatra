@@ -89,25 +89,25 @@ class DashboardController extends Controller
 
             $pendingLegal = TspRequestDocument::where(function ($query) {
                 $query->where(function ($query) {
-                            // Revisi LD by Legal
-                            $query->where('stage_id', 3)
-                                ->where('substage_id', 3)
-                                ->where('status_id', 10);
-                        })
-                        ->orWhere(function ($query) {
-                            // Revisi FLR by Legal
-                            $query->where('stage_id', 6)
-                                ->where('substage_id', 6)
-                                ->where('status_id', 12);
-                        })
-                        ->orWhere(function ($query) {
-                            // Create LD
-                            $query->where('stage_id', 5);
-                        })
-                        ->orWhere(function ($query) {
-                            // Create FLR
-                            $query->where('stage_id', 6);
-                        });
+                    // Revisi LD by Legal
+                    $query->where('stage_id', 3)
+                        ->where('substage_id', 3)
+                        ->where('status_id', 10);
+                })
+                    ->orWhere(function ($query) {
+                        // Revisi FLR by Legal
+                        $query->where('stage_id', 6)
+                            ->where('substage_id', 6)
+                            ->where('status_id', 12);
+                    })
+                    ->orWhere(function ($query) {
+                        // Create LD
+                        $query->where('stage_id', 2);
+                    })
+                    ->orWhere(function ($query) {
+                        // Create FLR
+                        $query->where('stage_id', 5);
+                    });
             })
                 ->whereNull('deleted_at')
                 ->count();
@@ -173,7 +173,7 @@ class DashboardController extends Controller
                         } else {
                             $standardSla = TspRequestStage::find($stageId)->sla_hours ?? 0;
                         }
-                       
+
                         return [(float) $actualSla, (float) $standardSla];
                     }
                 }
@@ -377,38 +377,38 @@ class DashboardController extends Controller
 
             $userReview = TspRequestDocument::where(function ($query) {
                 $query->where(function ($query) {
-                            // Under User Review LD
-                            $query->where('stage_id', 3)
-                                ->where('substage_id', 1);
-                        })
-                        ->orWhere(function ($query) {
-                            // Revision LD By User
-                            $query->where('stage_id', 3)
-                                ->where('substage_id', 3)
-                                ->where('status_id', 11);
-                        })
-                        ->orWhere(function ($query) {
-                            // Under User Review FLR
-                            $query->where('stage_id', 6)
-                                ->where('substage_id', 4);
-                        })
-                        ->orWhere(function ($query) {
-                            // Final Contract
-                            $query->where('stage_id', 9);
-                        });
+                    // Under User Review LD
+                    $query->where('stage_id', 3)
+                        ->where('substage_id', 1);
+                })
+                    ->orWhere(function ($query) {
+                        // Revision LD By User
+                        $query->where('stage_id', 3)
+                            ->where('substage_id', 3)
+                            ->where('status_id', 11);
+                    })
+                    ->orWhere(function ($query) {
+                        // Under User Review FLR
+                        $query->where('stage_id', 6)
+                            ->where('substage_id', 4);
+                    })
+                    ->orWhere(function ($query) {
+                        // Final Contract
+                        $query->where('stage_id', 9);
+                    });
             })
                 ->whereNull('deleted_at')
                 ->count();
 
             $committeeReview = TspRequestDocument::where(function ($query) {
                 $query->where(function ($query) {
-                            $query->where('stage_id', 3)
-                                ->where('substage_id', 2);
-                        })
-                        ->orWhere(function ($query) {
-                            $query->where('stage_id', 6)
-                                ->where('substage_id', 5);
-                        });
+                    $query->where('stage_id', 3)
+                        ->where('substage_id', 2);
+                })
+                    ->orWhere(function ($query) {
+                        $query->where('stage_id', 6)
+                            ->where('substage_id', 5);
+                    });
             })
                 ->whereNull('deleted_at')
                 ->count();
@@ -477,7 +477,7 @@ class DashboardController extends Controller
                         } else {
                             $standardSla = TspRequestStage::find($stageId)->sla_hours ?? 0;
                         }
-                       
+
                         return [(float) $actualSla, (float) $standardSla];
                     }
                 }
@@ -879,7 +879,7 @@ class DashboardController extends Controller
                         array_push($actualSlaCommitteeArr, $actualSlaCommitteeVerifiedFLRAfterOtherCommitteeVerifiedFLR);
                         array_push($standardSlaCommitteeArr, $slaSlaCommitteeVerifiedFLRAfterOtherCommitteeVerifiedFLR);
                     }
-    
+
                     /**
                      * Hitung SLA Committee Review: Request Revision FLR Setelah Committe Lain Verifikasi FLR
                      * Calculation: "Request to Revision FLR by Committee" - "Verified FLR by Other Committee"
