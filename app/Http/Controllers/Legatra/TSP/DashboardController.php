@@ -107,6 +107,14 @@ class DashboardController extends Controller
                     ->orWhere(function ($query) {
                         // Create FLR
                         $query->where('stage_id', 5);
+                    })
+                    ->orWhere(function ($query) {
+                        // Final Contract
+                        $query->where('stage_id', 9);
+                    })
+                    ->orWhere(function ($query) {
+                        // Document Filing
+                        $query->where('stage_id', 10);
                     });
             })
                 ->whereNull('deleted_at')
@@ -307,6 +315,24 @@ class DashboardController extends Controller
                     if ($actualSlaRevisionFLRRequestByCommittee > 0) {
                         array_push($actualSlaArr, $actualSlaRevisionFLRRequestByCommittee);
                         array_push($standardSlaArr, $standardSlaRevisionFLRRequestByCommittee);
+                    }
+
+                    /**
+                     * Hitung SLA Document Filing
+                     * Calculation: "Document Filing" - "Upload Customer Signed Document"
+                     * Stage ID: 10
+                     */
+                    [$actualSlaDocumentFiling, $standardSlaDocumentFiling] = $calculateActionSla(
+                        $documentHistories,
+                        $history,
+                        TspAction::DOCUMENT_FILING, // Current Action
+                        [TspAction::DOCUMENT_FILING], // Action Breaks
+                        TspAction::UPLOAD_CUSTOMER_SIGNED_DOCUMENT, // Previous Action
+                        10
+                    );
+                    if ($actualSlaDocumentFiling > 0) {
+                        array_push($actualSlaArr, $actualSlaDocumentFiling);
+                        array_push($standardSlaArr, $standardSlaDocumentFiling);
                     }
                 }
             }
