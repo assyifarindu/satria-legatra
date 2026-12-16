@@ -393,8 +393,8 @@ class DashboardController extends Controller
                             ->where('substage_id', 4);
                     })
                     ->orWhere(function ($query) {
-                        // Final Contract
-                        $query->where('stage_id', 9);
+                        // Cleared for Delivery
+                        $query->where('stage_id', 8);
                     });
             })
                 ->whereNull('deleted_at')
